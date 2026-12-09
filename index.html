@@ -1,152 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="description" content="Lucky's Personal Website">
-		<meta name="keywords" content="Lucky Setiawan, Lucky, Setiawan, Programmer, Developer, Web Developer, Software Developer, Software Engineer">
-		<meta name="author" content="Lucky Setiawan">
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-		<meta name="google-site-verification" content="rFMg6csEar-PZQF_AulwzLy12Og5lfHhRkxKbsDuSx0" />
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Lucky Setiawan</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./css/portfolio.css">
+  <script src="./js/frame-sequence.js" defer></script>
+  <script src="./js/intro.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="opening" data-frame-count="59" data-cue-frame="17">
+      <div class="stage">
+        <div class="portrait">
+          <picture>
+            <source data-still media="(prefers-reduced-motion: reduce) and (orientation: portrait) and (max-width: 1024px)"
+                    srcset="./assets/frames/mobile-portrait/portrait-059.webp" width="994" height="2160">
+            <source data-still media="(prefers-reduced-motion: reduce) and (orientation: landscape) and (max-width: 1024px) and (max-height: 600px)"
+                    srcset="./assets/frames/mobile-landscape/portrait-059.webp" width="1920" height="1080">
+            <source data-still media="(prefers-reduced-motion: reduce)"
+                    srcset="./assets/frames/desktop/portrait-059.webp" width="3840" height="2160">
+            <source media="(orientation: portrait) and (max-width: 1024px)"
+                    srcset="./assets/frames/mobile-portrait/portrait-001.webp" width="880" height="1912">
+            <source media="(orientation: landscape) and (max-width: 1024px) and (max-height: 600px)"
+                    srcset="./assets/frames/mobile-landscape/portrait-001.webp" width="1280" height="720">
+            <img class="poster" src="./assets/frames/desktop/portrait-001.webp"
+                 alt="Lucky in a dark shirt against a woven wall."
+                 width="1920" height="1080" fetchpriority="high" draggable="false">
+          </picture>
+          <canvas class="sequence" aria-hidden="true" hidden></canvas>
+        </div>
+        <h1 class="name">
+          <picture>
+            <source media="(orientation: portrait) and (max-width: 1024px), (max-width: 1024px) and (max-height: 600px)"
+                    srcset="./assets/intro-name-mobile.svg">
+            <img src="./assets/intro-name.svg" alt="Lucky Setiawan" draggable="false">
+          </picture>
+        </h1>
+      </div>
+    </header>
 
-		<title>Lucky's Website</title>
-
-		<!-- 3rd Party CSS -->
-		<link rel="stylesheet" href="lib/reveal.js/reset.css">
-		<link rel="stylesheet" href="lib/reveal.js/reveal.css">
-		<link rel="stylesheet" href="lib/reveal.js/theme/lucky.css" id="theme">
-		<link rel="stylesheet" href="lib/fontawesome/css/fontawesome.min.css">
-		<link rel="stylesheet" href="lib/fontawesome/css/brands.min.css">
-		<link rel="stylesheet" href="lib/fontawesome/css/solid.min.css">
-		<!-- Internal CSS -->
-		<link rel="stylesheet" href="css/style.css">
-
-		<!-- Internal JS -->
-		<script src="js/component.js"></script>
-	</head>
-	<body>
-		<div class="reveal">
-			<div id="particles-js"></div>
-			<div class="slides">
-				<!-- 1st slide -->
-				<section>
-					<span class="menu-title" style="display: none;">Home</span>
-					<h1><span class="rainbow_text_animated">Lucky Setiawan</span></h1>
-					<hr>
-					<h4 style="color: #b2b2b2">Software Developer</h4>
-					<h4 style="color: #b2b2b2">Indonesia</h4>
-				</section>
-
-				<!-- 2nd slide -->
-				<section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>Hi! Welcome to my website!</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Introduction</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>Hi! Welcome to my website!</p>
-						<p>My name is Lucky Setiawan, <br> my friends usually call me "Lucky".</p>
-					</section>
-
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Education</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>I'm an Informatics Engineering graduate with a concentration in software engineering from Institut Teknologi Harapan Bangsa in Indonesia.</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Education (2)</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>I'm an Informatics Engineering graduate with a concentration in software engineering from Institut Teknologi Harapan Bangsa in Indonesia.</p>
-						<p>I graduated with cum laude honors with a GPA of 3.86.</p>
-					</section>
-
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Interest</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>I picked Informatics Engineering major as I'm amazed and interested in computer technology.</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Interest (2)</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>I picked Informatics Engineering major as I'm amazed and interested in computer technology.</p>
-						<p>I'm interested in a career in information technology, specifically in the areas of software development.</p>
-					</section>
-
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Experience</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>During my college years, I have accumulated experience in software development, mainly web development.</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Experience (2)</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>During my college years, I have accumulated experience in software development, mainly web development.</p>
-						<p>Although my experience is mostly in back end development, I'm eager to improve my skills in front end development.</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">About Me - Experience (3)</span>
-						<h1><span class="rainbow_text_animated">About Me</span></h1>
-						<p>During my college years, I have accumulated experience in software development, mainly web development.</p>
-						<p>Although my experience is mostly in back end development, I'm eager to improve my skills in front end development.</p>
-						<p>Even so, I'm open to expanding my skills in developing desktop and mobile apps.</p>
-					</section>
-				</section>
-				</section>
-
-				<!-- 3rd slide -->
-				<section>
-					<span class="menu-title" style="display: none;">Portfolios</span>
-					<h1><span class="rainbow_text_animated">Portfolios</span></h1>
-					<p>Here are some of the impressive projects I've dedicated my time and expertise to.</p>
-					<p>Click the link below to see my portfolios!</p>
-					<a class="button" href="https://luckysetiawan.github.io/portfolios">Open Portfolios</a>
-				</section>
-
-				<!-- 4th slide -->
-				<section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">Tools</span>
-						<h1><span class="rainbow_text_animated">Tools</span></h1>
-						<p>Here are some of the tools that I've made.</p>
-					</section>
-					<section data-auto-animate>
-						<span class="menu-title" style="display: none;">BMI Calculator</span>
-						<h2><span class="rainbow_text_animated">BMI Calculator</span></h2>
-						<p>BMI Calculator is a tool that can help you calculate your body mass index (BMI) then classify your weight status according to your BMI.</p>
-
-						<icon-component logo="svelte"></icon-component>
-						<icon-component logo="tailwindcss"></icon-component>
-						<br>
-						<a class="button" href="https://luckysetiawan.github.io/bmi-calculator/" target="_blank">Open Tool</a>
-					</section>
-          <section data-auto-animate>
-						<span class="menu-title" style="display: none;">Interest Calculator</span>
-						<h2><span class="rainbow_text_animated">Interest Calculator</span></h2>
-						<p>Interest Calculator is a tool that can help you calculate your interest.</p>
-
-						<icon-component logo="angular"></icon-component>
-            <br>
-            <a class="button" href="https://luckysetiawan.github.io/interest-calculator/" target="_blank">Open Tool</a>
-          </section>
-				</section>
-
-				<!-- 5th slide -->
-				<section>
-					<span class="menu-title" style="display: none;">Contact</span>
-					<h1><span class="rainbow_text_animated">Contact</span></h1>
-					
-					<contact-component></contact-component>
-				</section>
-			</div>
-		</div>
-
-		<!-- 3rd Party JS -->
-		<script src="lib/particles.js/particles.min.js"></script>
-		<script src="lib/reveal.js/reveal.js"></script>
-		<script src="plugin/menu/menu.js"></script>
-		<!-- Internal JS -->
-		<script src="js/app.js"></script>
-	</body>
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="closing-copy">
+        <h2 id="closing-title">Site is still in build</h2>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      </div>
+    </section>
+  </main>
+</body>
 </html>
