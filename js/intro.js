@@ -7,6 +7,7 @@
   const opening = document.querySelector(".opening");
   const stage = opening.querySelector(".stage");
   const name = opening.querySelector(".name");
+  const nameLink = name.querySelector("a");
   const count = Math.max(1, Number.parseInt(opening.dataset.frameCount, 10) || 1);
   const cue = Math.min(count, Math.max(1, Number.parseInt(opening.dataset.cueFrame, 10) || count));
   const poster = opening.querySelector(".poster");
@@ -40,7 +41,7 @@
     const variant = variants.find(source => matchMedia(source.media).matches);
     const url = new URL(variant ? variant.srcset : poster.src, document.baseURI).href;
     const keepMoment = sequence && sequence.source !== url && !reduced.matches &&
-      lastScrollRatio >= 0 && lastScrollRatio <= 1 / scrubFraction;
+      lastScrollRatio >= 0 && lastScrollRatio <= 2;
     if (sequence?.source !== url) {
       if (sequence) cancelAuto();
       canvas.hidden = true;
@@ -51,7 +52,7 @@
     startY = opening.getBoundingClientRect().top + window.scrollY;
     // Keep a short hold on the final frame before the sticky stage releases.
     distance = Math.max(1, (opening.offsetHeight - stage.offsetHeight) * scrubFraction);
-    // Keep the same moment of the shot when rotating inside the sticky opening.
+    // Preserve progress through both the frame sequence and the logo movement on rotation.
     if (keepMoment) window.scrollTo(0, Math.round(startY + lastScrollRatio * distance));
     scheduleRender();
   }
@@ -76,8 +77,19 @@
     const reveal = Math.min(1, Math.max(0, (sequence.drawn - 1) / Math.max(1, cue - 1)));
     const opacity = still || revealFallback || cue === 1 ? 1 : reveal;
     stage.style.setProperty("--portrait-opacity", opacity);
-    const atCue = (still ? index : sequence.drawn) >= cue;
-    name.classList.toggle("is-visible", atCue && (progress > 0 || completed));
+    const displayedFrame = still || revealFallback ? index : sequence.drawn;
+    // Autoplay ends on the final frame. Further scrolling moves the name into the corner.
+    const scrollAfterLastFrame = window.scrollY - Math.round(startY + distance);
+    const travel = Math.min(1, Math.max(0, scrollAfterLastFrame / distance));
+    const logoProgress = reduced.matches && travel > 0 ? 1 : travel;
+    opening.style.setProperty("--logo-progress", logoProgress);
+    const isLogo = logoProgress === 1;
+    name.classList.toggle("is-visible", travel > 0 || (displayedFrame >= cue && (progress > 0 || completed)));
+    if (isLogo !== name.classList.contains("is-logo")) {
+      name.classList.toggle("is-logo", isLogo);
+      if (isLogo) nameLink.setAttribute("href", "#top");
+      else nameLink.removeAttribute("href");
+    }
   }
 
   function scheduleRender() {

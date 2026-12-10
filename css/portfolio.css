@@ -11,10 +11,26 @@
 body, h1, h2, p { margin: 0; }
 
 .opening {
+  --logo-progress: 0;
+  --logo-inset: clamp(1rem, 2.5vw, 2.5rem);
+  --logo-top: max(var(--logo-inset), env(safe-area-inset-top));
+  --logo-left: max(var(--logo-inset), env(safe-area-inset-left));
   height: 180vh;
   /* Stable scrub distance as the phone's browser bars open or retract. */
   height: calc(100dvh + 80svh);
   position: relative;
+}
+
+/* Keep content under the corner logo dark, with a soft edge below it. */
+.opening::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--logo-top) + 7rem);
+  background: linear-gradient(to bottom, #000 calc(var(--logo-top) + 2.5rem), transparent);
+  opacity: var(--logo-progress);
+  pointer-events: none;
 }
 
 /* The fade travels with the end of the opening as the sticky portrait releases. */
@@ -58,17 +74,26 @@ body, h1, h2, p { margin: 0; }
 }
 
 .name {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(78vw, 88rem);
+  --intro-name-width: min(78vw, 88rem);
+  --logo-width: clamp(9rem, 17vw, 15rem);
+  --center-weight: calc(1 - var(--logo-progress));
+  position: fixed;
+  z-index: 2;
+  left: calc((50% - var(--intro-name-width) / 2) * var(--center-weight) + var(--logo-left) * var(--logo-progress));
+  top: calc(50% * var(--center-weight) + var(--logo-top) * var(--logo-progress));
+  width: calc(var(--intro-name-width) * var(--center-weight) + var(--logo-width) * var(--logo-progress));
   max-width: calc(100% - 2 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
   line-height: 0;
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%, -50%);
+  transform: translateY(calc(-50% * var(--center-weight)));
 }
 
+.name.is-logo {
+  pointer-events: auto;
+}
+
+.name a { display: block; }
 .name picture, .name img { display: block; width: 100%; }
 .name img { height: auto; }
 
@@ -112,7 +137,10 @@ body, h1, h2, p { margin: 0; }
 }
 
 @media (orientation: portrait) and (max-width: 1024px), (max-width: 1024px) and (max-height: 600px) {
-  .name { width: min(78vw, 125svh); }
+  .name {
+    --intro-name-width: min(78vw, 125svh);
+    --logo-width: 7rem;
+  }
 }
 
 @media (max-width: 700px) {

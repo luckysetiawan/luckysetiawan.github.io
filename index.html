@@ -12,7 +12,7 @@
 </head>
 <body>
   <main>
-    <header class="opening" data-frame-count="59" data-cue-frame="17">
+    <header id="top" class="opening" data-frame-count="59" data-cue-frame="17">
       <div class="stage">
         <div class="portrait">
           <picture>
@@ -32,14 +32,16 @@
           </picture>
           <canvas class="sequence" aria-hidden="true" hidden></canvas>
         </div>
-        <h1 class="name">
+      </div>
+      <h1 class="name">
+        <a>
           <picture>
             <source media="(orientation: portrait) and (max-width: 1024px), (max-width: 1024px) and (max-height: 600px)"
                     srcset="./assets/intro-name-mobile.svg">
             <img src="./assets/intro-name.svg" alt="Lucky Setiawan" draggable="false">
           </picture>
-        </h1>
-      </div>
+        </a>
+      </h1>
     </header>
 
     <section class="closing" aria-labelledby="closing-title">
