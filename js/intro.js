@@ -27,6 +27,7 @@
   let wanted = 0;
   let loadGeneration = 0;
   let completed = false;
+  let revealFallback = false;
 
   function cancelAuto() {
     eligible = false;
@@ -72,6 +73,9 @@
     }
 
     const still = reduced.matches || !sequence.context;
+    const reveal = Math.min(1, Math.max(0, (sequence.drawn - 1) / Math.max(1, cue - 1)));
+    const opacity = still || revealFallback || cue === 1 ? 1 : reveal;
+    stage.style.setProperty("--portrait-opacity", opacity);
     const atCue = (still ? index : sequence.drawn) >= cue;
     name.classList.toggle("is-visible", atCue && (progress > 0 || completed));
   }
@@ -103,9 +107,15 @@
 
   function prepareFrames() {
     const generation = ++loadGeneration;
+    revealFallback = false;
     if (reduced.matches || !sequence.context) return Promise.resolve(false);
     const current = () => generation === loadGeneration && !reduced.matches;
-    return sequence.preload(1, count, scheduleRender, current).then(ready => ready && current());
+    return sequence.preload(1, count, scheduleRender, current).then(ready => {
+      if (!current()) return false;
+      revealFallback = !ready;
+      scheduleRender();
+      return ready;
+    });
   }
 
   function onLoad() {
@@ -115,6 +125,10 @@
     const art = name.querySelector("img").decode().then(() => true, () => false);
     Promise.all([hold, prepareFrames(), art]).then(([, framesReady, artReady]) => {
       if (framesReady && artReady) play();
+      if (!artReady) {
+        revealFallback = true;
+        scheduleRender();
+      }
     });
   }
 

@@ -42,6 +42,12 @@ body, h1, h2, p { margin: 0; }
   overflow: hidden;
 }
 
+/* Start black before playback, then reveal the portrait with the frame sequence. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stage { background: #000; }
+  .portrait { opacity: var(--portrait-opacity, 0); }
+}
+
 .poster, .sequence {
   position: absolute;
   inset: 0;
