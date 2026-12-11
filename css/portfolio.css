@@ -21,15 +21,25 @@ body, h1, h2, p { margin: 0; }
   position: relative;
 }
 
-/* Keep content under the corner logo dark, with a soft edge below it. */
-.opening::before {
-  content: "";
+/* Give Safari a solid fixed surface to extend behind its status bar. */
+.logo-backdrop {
   position: fixed;
   inset: 0 0 auto;
   z-index: 1;
-  height: calc(var(--logo-top) + 7rem);
-  background: linear-gradient(to bottom, #000 calc(var(--logo-top) + 2.5rem), transparent);
+  height: calc(var(--logo-top) + 2.5rem);
+  background-color: #000;
   opacity: var(--logo-progress);
+  pointer-events: none;
+}
+
+.name.is-logo + .logo-backdrop { pointer-events: auto; }
+
+.logo-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 4.5rem;
+  background: linear-gradient(to bottom, #000, transparent);
   pointer-events: none;
 }
 
