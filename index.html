@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./css/portfolio.css">
   <script src="./js/frame-sequence.js" defer></script>
+  <script src="./js/playback.js" defer></script>
   <script src="./js/intro.js" defer></script>
 </head>
 <body>
@@ -15,21 +16,10 @@
     <header id="top" class="opening" data-frame-count="59" data-cue-frame="17">
       <div class="stage">
         <div class="portrait">
-          <picture>
-            <source data-still media="(prefers-reduced-motion: reduce) and (orientation: portrait) and (max-width: 1024px)"
-                    srcset="./assets/frames/mobile-portrait/portrait-059.webp" width="994" height="2160">
-            <source data-still media="(prefers-reduced-motion: reduce) and (orientation: landscape) and (max-width: 1024px) and (max-height: 600px)"
-                    srcset="./assets/frames/mobile-landscape/portrait-059.webp" width="1920" height="1080">
-            <source data-still media="(prefers-reduced-motion: reduce)"
-                    srcset="./assets/frames/desktop/portrait-059.webp" width="3840" height="2160">
-            <source media="(orientation: portrait) and (max-width: 1024px)"
-                    srcset="./assets/frames/mobile-portrait/portrait-001.webp" width="880" height="1912">
-            <source media="(orientation: landscape) and (max-width: 1024px) and (max-height: 600px)"
-                    srcset="./assets/frames/mobile-landscape/portrait-001.webp" width="1280" height="720">
+          <noscript>
             <img class="poster" src="./assets/frames/desktop/portrait-001.webp"
-                 alt="Lucky in a dark shirt against a woven wall."
-                 width="1920" height="1080" fetchpriority="high" draggable="false">
-          </picture>
+                 alt="Lucky in a dark shirt against a woven wall.">
+          </noscript>
           <canvas class="sequence" aria-hidden="true" hidden></canvas>
         </div>
       </div>

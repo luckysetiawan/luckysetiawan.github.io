@@ -1,92 +1,140 @@
-// Each responsive poster identifies an independent sequence of numbered frames.
+// Keep the compressed sequence separate from the small window of decoded pixels.
 class FrameSequence {
-  constructor(source, canvas, count) {
-    this.source = source;
-    this.canvas = canvas;
-    this.context = canvas.getContext("2d", { alpha: false });
+  constructor(context, poster, count, urlFor, onFrame) {
+    this.canvas = context.canvas;
+    this.context = context;
+    this.poster = poster;
     this.count = count;
+    this.urlFor = urlFor;
+    this.onFrame = onFrame;
+    this.drawn = 0;
+    this.target = 0;
+    this.ahead = 4;
+    this.behind = 2;
     this.frames = new Map();
     this.pending = new Map();
-    this.ready = new Set();
-    this.target = 1;
-    this.firstToKeep = 1;
-    this.lastToKeep = 5;
-    this.drawn = 0;
+    this.files = new Map();
+    this.controller = new AbortController();
+    // Opening index.html directly uses native images because file: disallows fetch.
+    this.canFetch = location.protocol !== "file:" && typeof createImageBitmap === "function";
   }
 
-  async load(index) {
-    if (this.frames.has(index)) return true;
-    if (this.pending.has(index)) return this.pending.get(index);
-    const loading = this.decode(index);
-    this.pending.set(index, loading);
-    try {
-      return await loading;
-    } finally {
-      this.pending.delete(index);
+  download(index) {
+    if (!this.files.has(index)) {
+      const request = fetch(this.urlFor(index), { signal: this.controller.signal })
+        .then(response => {
+          if (!response.ok) throw new Error("Missing portrait frame " + index);
+          return response.blob();
+        })
+        .catch(() => {
+          this.files.delete(index);
+          return null;
+        });
+      this.files.set(index, request);
     }
+    return this.files.get(index);
+  }
+
+  prefetch() {
+    if (!this.canFetch) return;
+    // Warm the late high-resolution still alongside sequential downloads.
+    let next = this.ahead + 2;
+    const worker = async () => {
+      while (next <= this.count && !this.controller.signal.aborted) {
+        await this.download(next++);
+      }
+    };
+    if (next <= this.count) this.download(this.count);
+    for (let i = 0; i < 3; i++) worker();
   }
 
   async decode(index) {
-    const frame = new Image();
-    const url = new URL(this.source);
-    url.pathname = url.pathname.replace(/\d+(?=\.[^.\/]+$)/, digits =>
-      String(index).padStart(digits.length, "0"));
-    frame.src = url.href;
-    try {
-      await frame.decode();
-      this.ready.add(index);
-      if (index >= this.firstToKeep && index <= this.lastToKeep) this.frames.set(index, frame);
-      return true;
-    } catch {
-      return false;
+    if (index === 1) {
+      await this.poster.decode();
+      return this.poster;
     }
+    if (this.canFetch) {
+      const blob = await this.download(index);
+      if (!blob || !this.inWindow(index)) return null;
+      return createImageBitmap(blob);
+    }
+    const image = new Image();
+    image.src = this.urlFor(index);
+    await image.decode();
+    return image;
   }
 
-  // Retain up to seven decoded frames. The browser can reclaim the full-size
-  // pixel buffers outside this window and reuse the compressed files on rewind.
-  seek(index, onReady) {
-    const direction = index >= this.target ? 1 : -1;
-    this.target = index;
-    this.firstToKeep = Math.max(1, index - (direction > 0 ? 2 : 4));
-    this.lastToKeep = Math.min(this.count, index + (direction > 0 ? 4 : 2));
-    for (const cached of this.frames.keys()) {
-      if (cached < this.firstToKeep || cached > this.lastToKeep) this.frames.delete(cached);
-    }
-    this.load(index).then(loaded => { if (loaded && this.target === index) onReady(); });
-    for (let offset = 1; offset <= 4; offset++) {
-      const ahead = index + direction * offset;
-      if (ahead < 1 || ahead > this.count) break;
-      this.load(ahead);
-    }
+  inWindow(index) {
+    return !this.controller.signal.aborted && index >= this.first && index <= this.last;
   }
 
-  // Keep a small number of requests in flight. Scrubbing may request a frame
-  // ahead of this queue, sharing the same pending request.
-  async preload(first, last, onReady, shouldLoad) {
-    let next = first;
-    let complete = true;
-    const worker = async () => {
-      while (next <= last && shouldLoad()) {
-        const index = next++;
-        if (this.ready.has(index)) continue;
-        const loaded = await this.load(index);
-        if (loaded) onReady();
-        else complete = false;
+  load(index) {
+    if (this.frames.has(index)) return Promise.resolve(true);
+    if (this.pending.has(index)) return this.pending.get(index);
+    const work = this.decode(index).catch(() => null).then(frame => {
+      this.pending.delete(index);
+      if (!this.inWindow(index)) {
+        frame?.close?.();
+        return false;
       }
-    };
-    await Promise.all(Array.from({ length: 4 }, worker));
-    return complete && next > last;
+      if (frame) this.frames.set(index, frame);
+      if (index === this.target) this.onFrame();
+      return Boolean(frame);
+    });
+    this.pending.set(index, work);
+    return work;
+  }
+
+  seek(index) {
+    if (index === this.target) return;
+    const direction = index > this.target ? 1 : -1;
+    this.target = index;
+    this.first = index - (direction > 0 ? this.behind : this.ahead);
+    this.last = index + (direction > 0 ? this.ahead : this.behind);
+    for (const [cached, frame] of this.frames) {
+      if (!this.inWindow(cached)) {
+        frame.close?.();
+        this.frames.delete(cached);
+      }
+    }
+    for (let offset = 0; offset <= this.ahead; offset++) {
+      const nearby = index + direction * offset;
+      if (nearby < 1 || nearby > this.count) break;
+      this.load(nearby);
+    }
+  }
+
+  async prepare() {
+    this.seek(1);
+    const firstFrames = Array.from({ length: Math.min(this.count, this.ahead + 1) },
+      (_, i) => this.load(i + 1));
+    const loaded = await Promise.all(firstFrames);
+    if (!loaded.every(Boolean)) throw new Error("Opening frames unavailable");
   }
 
   draw(index) {
+    this.seek(index);
     const frame = this.frames.get(index);
-    if (!frame || !this.context || this.drawn === index) return;
-    if (this.canvas.width !== frame.naturalWidth || this.canvas.height !== frame.naturalHeight) {
-      this.canvas.width = frame.naturalWidth;
-      this.canvas.height = frame.naturalHeight;
+    if (!frame) return;
+    if (this.drawn === index) {
+      this.canvas.hidden = false;
+      return;
+    }
+    const width = frame.naturalWidth || frame.width;
+    const height = frame.naturalHeight || frame.height;
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
     }
     this.context.drawImage(frame, 0, 0);
     this.canvas.hidden = false;
     this.drawn = index;
+  }
+
+  dispose() {
+    this.controller.abort();
+    for (const frame of this.frames.values()) frame.close?.();
+    this.frames.clear();
+    this.files.clear();
   }
 }

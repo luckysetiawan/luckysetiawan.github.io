@@ -23,8 +23,12 @@ Commit these files to your repository with `index.html` at the root. In **Settin
 
 ## Playback
 
-On a fresh visit at the top, the introduction starts scrolling once 0.5 seconds have passed after page load and the SVG and portrait sequence are ready. It then scrolls for about 2.6 seconds. Wheel, touch, pointer, and keyboard input hand control to the visitor immediately. Scrolling back rewinds the sequence and hides the name before the cue.
+On a fresh visit, the portrait fades up from black after a 0.5-second hold and a check that the name and first five frames are ready. The automatic scroll takes 2.5 seconds. The name appears on frame 17 as Lucky starts folding his arms. Further scrolling moves the logo into the corner. Scrolling back brings the name to the center, then hides it as the portrait rewinds from frame 17 to 16. Selecting the corner logo returns to the black opening.
 
-Reduced motion displays the final portrait from the start and loads just that still. Visitors can scroll to the name and the closing section at their own pace. If a required frame fails to load, the automatic scroll stays off.
+Wheel, touch, pointer, and keyboard input take over immediately. The portrait fades from black at frame 1 to full opacity at frame 17 and follows the same curve in reverse. If startup stalls, the poster stays visible until the first scroll. Reduced motion loads only the final still. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 
-`css/portfolio.css` controls layout and the name's visibility. `js/intro.js` controls timing, source selection, and scroll mapping. `js/frame-sequence.js` loads the frames and keeps a small decoded window around the playhead.
+## Editing the intro
+
+- **Artwork and breakpoints.** Replace `assets/intro-name.svg` and `assets/intro-name-mobile.svg`. The name's `source` media query in `index.html` selects the mobile artwork, logo sizing, and portrait variant. Layout and colors live in `css/portfolio.css`.
+- **Portrait and reveal.** Use matching `portrait-001.webp` through `portrait-059.webp` files in each frame folder. Set `data-frame-count` and `data-cue-frame` on the opening header in `index.html`. The frame count also selects the reduced-motion still.
+- **Motion.** Set `holdMs` and `travelMs` in `js/playback.js`. The scroll mapping and logo movement live in `js/intro.js`. The loader in `js/frame-sequence.js` caches compressed files during playback and keeps up to seven decoded frames around the current position. Opening `index.html` directly uses the browser's image loader.

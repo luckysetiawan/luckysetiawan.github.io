@@ -11,7 +11,6 @@
 body, h1, h2, p { margin: 0; }
 
 .opening {
-  --logo-progress: 0;
   --logo-inset: clamp(1rem, 2.5vw, 2.5rem);
   --logo-top: max(var(--logo-inset), env(safe-area-inset-top));
   --logo-left: max(var(--logo-inset), env(safe-area-inset-left));
@@ -28,7 +27,7 @@ body, h1, h2, p { margin: 0; }
   z-index: 1;
   height: calc(var(--logo-top) + 2.5rem);
   background-color: #000;
-  opacity: var(--logo-progress);
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -60,18 +59,13 @@ body, h1, h2, p { margin: 0; }
   height: 100dvh;
   overflow: clip;
   isolation: isolate;
+  background: #000;
 }
 
 .portrait {
   position: absolute;
   inset: 0;
   overflow: hidden;
-}
-
-/* Start black before playback, then reveal the portrait with the frame sequence. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .stage { background: #000; }
-  .portrait { opacity: var(--portrait-opacity, 0); }
 }
 
 .poster, .sequence {
@@ -84,26 +78,28 @@ body, h1, h2, p { margin: 0; }
 }
 
 .name {
-  --intro-name-width: min(78vw, 88rem);
-  --logo-width: clamp(9rem, 17vw, 15rem);
-  --center-weight: calc(1 - var(--logo-progress));
   position: fixed;
   z-index: 2;
-  left: calc((50% - var(--intro-name-width) / 2) * var(--center-weight) + var(--logo-left) * var(--logo-progress));
-  top: calc(50% * var(--center-weight) + var(--logo-top) * var(--logo-progress));
-  width: calc(var(--intro-name-width) * var(--center-weight) + var(--logo-width) * var(--logo-progress));
-  max-width: calc(100% - 2 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
+  left: var(--logo-left);
+  top: var(--logo-top);
+  width: clamp(9rem, 17vw, 15rem);
   line-height: 0;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(calc(-50% * var(--center-weight)));
 }
 
-.name.is-logo {
+.name.is-logo a {
   pointer-events: auto;
 }
 
-.name a { display: block; }
+/* The fixed heading marks the destination. Its child keeps the full SVG size. */
+.name a {
+  display: block;
+  width: min(78vw, 88rem);
+  max-width: calc(100vw - 2 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
+  transform-origin: top left;
+}
+
 .name picture, .name img { display: block; width: 100%; }
 .name img { height: auto; }
 
@@ -146,12 +142,8 @@ body, h1, h2, p { margin: 0; }
   line-height: 1.6;
 }
 
-@media (orientation: portrait) and (max-width: 1024px), (max-width: 1024px) and (max-height: 600px) {
-  .name {
-    --intro-name-width: min(78vw, 125svh);
-    --logo-width: 7rem;
-  }
-}
+.name.is-mobile { width: 7rem; }
+.name.is-mobile a { width: min(78vw, 125svh); }
 
 @media (max-width: 700px) {
   .closing { padding-inline: 8vw; }
