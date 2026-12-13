@@ -26,8 +26,8 @@
   poster.draggable = false;
   portrait.prepend(poster);
 
-  const playback = new IntroPlayback(reduced, scheduleRender);
   let layout;
+  const playback = new IntroPlayback(reduced, scheduleRender, () => context && count > 1 ? layout.revealY : 0);
   let sequence;
   let posterSource;
   let lastY = window.scrollY;
@@ -42,12 +42,13 @@
     const fullWidth = parseFloat(getComputedStyle(nameLink).width);
     const start = opening.getBoundingClientRect().top + window.scrollY;
     const end = start + opening.offsetHeight;
+    const distance = Math.max(1, (opening.offsetHeight - stage.offsetHeight) * scrubFraction);
     return {
       width: window.innerWidth,
       variant,
       frameURL: index => `./assets/frames/${variant}/portrait-${String(index).padStart(3, "0")}.webp`,
-      start, end,
-      distance: Math.max(1, (opening.offsetHeight - stage.offsetHeight) * scrubFraction),
+      start, end, distance,
+      revealY: Math.round(start + distance),
       sections: sections.map(section => ({ top: section.offsetTop, height: section.offsetHeight })),
       logo: {
         x: (document.documentElement.clientWidth - fullWidth) / 2 - parseFloat(corner.left),
@@ -104,11 +105,10 @@
       poster.src = source;
     }
 
-    const auto = playback.phase === "playing" || playback.phase === "waiting";
     // Use the same fade in both directions, even while a requested frame decodes.
     const showStill = still || playback.phase === "fallback";
     portrait.style.opacity = showStill || cue === 1 ? 1 : clamp((index - 1) / (cue - 1));
-    if (still || (!auto && index === 1)) {
+    if (still || (!playback.active && index === 1)) {
       if (sequence) releaseSequence();
       canvas.hidden = true;
       return index;
@@ -143,7 +143,7 @@
     lastY = window.scrollY;
     const progress = clamp((lastY - layout.start) / layout.distance);
     const index = 1 + Math.round(progress * (count - 1));
-    const travel = clamp((lastY - Math.round(layout.start + layout.distance)) / layout.distance);
+    const travel = clamp((lastY - layout.revealY) / layout.distance);
     if (lastY >= layout.end - 1) {
       // Keep the painted canvas for reverse scroll, but release the image cache.
       if (sequence) releaseSequence();
@@ -170,7 +170,7 @@
     const startup = Promise.all([sequence.prepare(), name.querySelector("img").decode()]).then(() => {
       if (playback.phase === "waiting") sequence.prefetch();
     });
-    playback.start(startup, () => layout.start + layout.distance);
+    playback.start(startup);
   }
 
   window.addEventListener("resize", measure);

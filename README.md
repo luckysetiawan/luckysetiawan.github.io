@@ -25,7 +25,9 @@ Commit these files to your repository with `index.html` at the root. In **Settin
 
 On a fresh visit, the portrait fades up from black after a 0.5-second hold and a check that the name and first five frames are ready. The automatic scroll takes 2.5 seconds. The name appears on frame 17 as Lucky starts folding his arms. Further scrolling moves the logo into the corner. Scrolling back brings the name to the center, then hides it as the portrait rewinds from frame 17 to 16. Selecting the corner logo returns to the black opening.
 
-Wheel, touch, pointer, and keyboard input take over immediately. The portrait fades from black at frame 1 to full opacity at frame 17 and follows the same curve in reverse. If startup stalls, the poster stays visible until the first scroll. Reduced motion loads only the final still. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
+If you scroll back above frame 59 and pause for 0.5 seconds, the opening resumes from your position at the original speed and stops on frame 59. Returning to the top replays the full 2.5 seconds. Scrolling past the final pose leaves you in control of the rest of the page.
+
+Wheel, touch, pointer, and keyboard input take over immediately. The portrait fades from black at frame 1 to full opacity at frame 17 and follows the same curve in reverse. If startup stalls, the poster stays visible until the first scroll. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 
 ## Editing the intro
 
