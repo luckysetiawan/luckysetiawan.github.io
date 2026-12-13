@@ -1,8 +1,10 @@
 // Share one scroll curve between the opening and subsequent returns.
 class IntroPlayback {
-  constructor(reduced, render, destination) {
+  constructor(reduced, render, destination, prepare) {
     this.holdMs = 500;
     this.travelMs = 2500;
+    this.loadTimeoutMs = 12000;
+    this.prepare = prepare;
     this.render = render;
     this.reduced = reduced;
     this.destination = destination;
@@ -45,49 +47,60 @@ class IntroPlayback {
       const commanded = this.commandedY;
       this.commandedY = null;
       if (commanded !== null && Math.abs(window.scrollY - commanded) <= 1) return;
-      this.cancel();
+      if (this.phase !== "paused") this.cancel();
       this.phase = "manual";
       this.scheduleReturn();
       render();
     }, { passive: true });
   }
 
-  get active() {
-    return this.phase === "waiting" || this.phase === "paused" || this.phase === "playing";
-  }
-
   scheduleReturn() {
     clearTimeout(this.returnTimer);
+    this.stopWaiting();
     if (this.reduced.matches || document.hidden || window.scrollY >= this.destination() - 1) return;
     this.phase = "paused";
-    if (!this.touching) this.returnTimer = setTimeout(() => this.play(), this.holdMs);
+    if (!this.touching) this.returnTimer = setTimeout(() => this.start(), this.holdMs);
+  }
+
+  stopWaiting() {
+    clearTimeout(this.timeout);
+    this.attempt = null;
   }
 
   cancel(phase = "manual") {
-    if (!this.active) return;
+    if (!["waiting", "paused", "playing"].includes(this.phase)) return;
     this.phase = phase;
+    this.stopWaiting();
     clearTimeout(this.returnTimer);
     cancelAnimationFrame(this.animation);
     this.render();
   }
 
-  async start(ready) {
-    if (this.phase !== "waiting") return;
-    const hold = new Promise(resolve => setTimeout(resolve, this.holdMs));
-    // If a startup asset stalls, give visitors the poster and manual control.
+  async start() {
+    const initial = this.phase === "waiting";
+    if (!initial && this.phase !== "paused") return;
+    this.stopWaiting();
+    // A late load must never restart a cancelled opening or an older return.
+    const attempt = this.attempt = {};
     const fallback = () => {
-      if (this.phase === "waiting") this.cancel("fallback");
+      if (this.attempt === attempt) this.cancel("fallback");
     };
-    const timeout = setTimeout(fallback, 3000);
+    // Start the deadline before window.load, which can itself wait on an image.
+    this.timeout = setTimeout(fallback, this.loadTimeoutMs);
     try {
-      await Promise.all([hold, ready]);
+      const hold = initial && new Promise(resolve => {
+        const delay = () => setTimeout(resolve, this.holdMs);
+        if (document.readyState === "complete") delay();
+        else window.addEventListener("load", delay, { once: true });
+      });
+      await Promise.all([hold, this.prepare()]);
     } catch {
       fallback();
-    } finally {
-      clearTimeout(timeout);
+      return;
     }
-    if (this.phase !== "waiting") return;
-    if (window.scrollY !== 0) this.cancel();
+    if (this.attempt !== attempt) return;
+    this.stopWaiting();
+    if (initial && window.scrollY !== 0) this.cancel();
     else this.play();
   }
 
@@ -102,16 +115,20 @@ class IntroPlayback {
     const progress = Math.max(0, window.scrollY / target);
     const offset = Math.acos(1 - 2 * progress) / Math.PI;
     this.phase = "playing";
-    this.commandedY = window.scrollY;
+    let lastY = window.scrollY;
     const beginning = performance.now();
     const tick = now => {
       const elapsed = Math.min(1, offset + Math.max(0, now - beginning) / this.travelMs);
       const eased = (1 - Math.cos(elapsed * Math.PI)) / 2;
-      this.commandedY = Math.round(this.destination() * eased);
-      window.scrollTo(0, this.commandedY);
+      const next = Math.round(this.destination() * eased);
       if (elapsed < 1) this.animation = requestAnimationFrame(tick);
       else this.phase = "complete";
-      this.render();
+      if (next !== lastY) {
+        lastY = next;
+        this.commandedY = next;
+        window.scrollTo(0, next);
+        this.render();
+      }
     };
     this.animation = requestAnimationFrame(tick);
   }

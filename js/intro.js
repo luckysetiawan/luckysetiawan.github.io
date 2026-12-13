@@ -5,6 +5,7 @@
   const stage = opening.querySelector(".stage");
   const portrait = opening.querySelector(".portrait");
   const canvas = portrait.querySelector("canvas");
+  const finalStill = portrait.querySelector(".final-still");
   const context = canvas.getContext("2d", { alpha: false });
   const name = opening.querySelector(".name");
   const nameLink = name.querySelector("a");
@@ -27,9 +28,15 @@
   portrait.prepend(poster);
 
   let layout;
-  const playback = new IntroPlayback(reduced, scheduleRender, () => context && count > 1 ? layout.revealY : 0);
+  const playback = new IntroPlayback(reduced, scheduleRender,
+    () => context && count > 1 ? layout.revealY : 0, preparePlayback);
   let sequence;
   let posterSource;
+  let cleanupTimer;
+  let inContent = false;
+  let lastIndex;
+  let lastOpacity;
+  let lastFallback;
   let lastY = window.scrollY;
   let renderId = 0;
   let lastLogoProgress;
@@ -75,27 +82,46 @@
   function measure() {
     const previous = layout;
     layout = measureLayout();
+    lastIndex = undefined;
     lastLogoProgress = undefined;
-    if (previous && (previous.width !== layout.width || previous.variant !== layout.variant)) {
+    const variantChanged = previous && previous.variant !== layout.variant;
+    const waiting = playback.phase === "waiting" && window.scrollY === 0;
+    if (variantChanged) releaseSequence();
+    if (previous && !waiting && (previous.width !== layout.width || variantChanged)) {
       playback.cancel();
       window.scrollTo(0, Math.round(restorePosition(previous)));
     }
     cancelAnimationFrame(renderId);
     render();
+    // Rotating during the initial black screen replaces the entire pending preload.
+    if (waiting && (!previous || variantChanged)) playback.start();
   }
 
   function releaseSequence() {
+    clearTimeout(cleanupTimer);
     sequence?.dispose();
     sequence = null;
+    canvas.hidden = true;
+    finalStill.hidden = true;
+    finalStill.removeAttribute("src");
+    posterSource = null;
+  }
+
+  function frameReady() {
+    // The scroll position may be unchanged when a pending bitmap becomes available.
+    lastIndex = undefined;
+    scheduleRender();
   }
 
   function renderPortrait(index) {
+    const fallback = playback.phase === "fallback";
+    if (lastIndex === index && lastFallback === fallback) return sequence?.drawn ?? index;
+    lastIndex = index;
+    lastFallback = fallback;
     const { frameURL } = layout;
-    const still = reduced.matches || !context;
+    const still = reduced.matches || !context || count === 1;
     const source = frameURL(still ? count : 1);
     if (posterSource !== source) {
-      releaseSequence();
-      canvas.hidden = true;
       posterSource = source;
       poster.onerror = () => {
         poster.onerror = null;
@@ -106,16 +132,16 @@
     }
 
     // Use the same fade in both directions, even while a requested frame decodes.
-    const showStill = still || playback.phase === "fallback";
-    portrait.style.opacity = showStill || cue === 1 ? 1 : clamp((index - 1) / (cue - 1));
-    if (still || (!playback.active && index === 1)) {
-      if (sequence) releaseSequence();
-      canvas.hidden = true;
-      return index;
+    const opacity = still || fallback || cue === 1 ? 1 : clamp((index - 1) / (cue - 1));
+    if (opacity !== lastOpacity) {
+      portrait.style.opacity = opacity;
+      lastOpacity = opacity;
     }
+    if (still) return index;
 
-    sequence ??= new FrameSequence(context, poster, count, frameURL, scheduleRender);
-    sequence.draw(index);
+    sequence ??= new FrameSequence(context, poster, finalStill, count, frameURL, frameReady);
+    const missingPoster = fallback && index === 1 && !poster.naturalWidth;
+    sequence.draw(missingPoster ? count : index);
     return sequence.drawn;
   }
 
@@ -144,11 +170,18 @@
     const progress = clamp((lastY - layout.start) / layout.distance);
     const index = 1 + Math.round(progress * (count - 1));
     const travel = clamp((lastY - layout.revealY) / layout.distance);
-    if (lastY >= layout.end - 1) {
-      // Keep the painted canvas for reverse scroll, but release the image cache.
-      if (sequence) releaseSequence();
-      name.classList.add("is-visible");
-    } else {
+    const pastOpening = lastY >= layout.end - 1;
+    if (inContent !== pastOpening) {
+      inContent = pastOpening;
+      lastIndex = undefined;
+      clearTimeout(cleanupTimer);
+      if (inContent) {
+        name.classList.add("is-visible");
+        // A brief visit to the content shouldn't discard the frames for a reverse scroll.
+        if (sequence) cleanupTimer = setTimeout(() => sequence?.trim(), 5000);
+      }
+    }
+    if (!inContent) {
       const displayed = renderPortrait(index);
       // Hide on rewind immediately, even if the canvas is still decoding the earlier frame.
       const reachedCue = index >= cue && displayed >= cue;
@@ -161,16 +194,9 @@
     if (!renderId) renderId = requestAnimationFrame(render);
   }
 
-  function onLoad() {
-    if (playback.phase !== "waiting") return;
-    if (!sequence || window.scrollY !== 0 || count === 1) {
-      playback.cancel("fallback");
-      return;
-    }
-    const startup = Promise.all([sequence.prepare(), name.querySelector("img").decode()]).then(() => {
-      if (playback.phase === "waiting") sequence.prefetch();
-    });
-    playback.start(startup);
+  function preparePlayback() {
+    if (!sequence) throw new Error("No motion sequence");
+    return Promise.all([sequence.prepare(), name.querySelector("img").decode()]);
   }
 
   window.addEventListener("resize", measure);
@@ -181,6 +207,4 @@
   });
 
   measure();
-  if (document.readyState === "complete") onLoad();
-  else window.addEventListener("load", onLoad, { once: true });
 })();

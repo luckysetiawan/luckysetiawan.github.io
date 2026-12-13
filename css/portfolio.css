@@ -68,7 +68,7 @@ body, h1, h2, p { margin: 0; }
   overflow: hidden;
 }
 
-.poster, .sequence {
+.poster, .sequence, .final-still {
   position: absolute;
   inset: 0;
   width: 100%;
