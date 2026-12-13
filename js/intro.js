@@ -19,6 +19,7 @@
   const count = Math.max(1, parseInt(opening.dataset.frameCount, 10) || 1);
   const frameRate = Math.max(1, parseFloat(opening.dataset.frameRate) || 24);
   const motionFile = opening.dataset.motionFile;
+  const blendFrames = Math.min(count - 2, Math.round(frameRate * .25));
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
   const clamp = value => Math.min(1, Math.max(0, value));
@@ -189,6 +190,8 @@
     }
     if (!inContent) {
       const displayed = renderPortrait(index);
+      // Update between frame boundaries too, in either scroll direction.
+      sequence?.blendStill(progress, blendFrames);
       // Hide on rewind immediately, even if the canvas is still decoding the earlier frame.
       const reachedCue = index >= cue && displayed >= cue;
       name.classList.toggle("is-visible", travel > 0 || (progress > 0 && reachedCue));

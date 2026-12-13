@@ -6,8 +6,8 @@ class MotionClip {
     const config = {
       codec: "avc1.640028",
       optimizeForLatency: true,
-      // The canvas export uses full-range color. Match the WebP poster and end pose.
-      colorSpace: { fullRange: true, matrix: "smpte170m", primaries: "bt709", transfer: "iec61966-2-1" }
+      // Match the full-range BT.709 / sRGB signal in the clip headers.
+      colorSpace: { fullRange: true, matrix: "bt709", primaries: "bt709", transfer: "iec61966-2-1" }
     };
     const support = await VideoDecoder.isConfigSupported(config);
     if (!support.supported || signal.aborted) return null;

@@ -51,7 +51,7 @@ class FrameSequence {
     const final = this.still.decode().then(() => {
       if (this.controller.signal.aborted) return;
       this.finalReady = true;
-      if (this.target === this.count - 1) this.onFrame();
+      this.onFrame();
     });
     try {
       await Promise.all([this.poster.decode(), final, this.loadMotion(motionURL)]);
@@ -231,11 +231,26 @@ class FrameSequence {
       if (hideCanvas) this.previewing = false;
       else this.paintMotion(next);
       if (this.canvas.hidden !== hideCanvas) this.canvas.hidden = hideCanvas;
-      const hideStill = next !== this.count;
-      if (this.still.hidden !== hideStill) this.still.hidden = hideStill;
       this.drawn = next;
     }
     if (changed) this.seek(target);
+  }
+
+  blendStill(progress, blendFrames) {
+    // Keep the canvas opaque underneath. The still must fully cover it by
+    // the half-frame boundary where rounding selects the last picture.
+    let opacity = 0;
+    if (this.drawn === this.count) {
+      opacity = 1;
+    } else if (this.finalReady && blendFrames > 0 && this.drawn >= this.count - blendFrames) {
+      const remaining = (1 - progress) * (this.count - 1) - .5;
+      const t = Math.max(0, Math.min(1, 1 - remaining / blendFrames));
+      opacity = t * t * (3 - 2 * t);
+    }
+    if (opacity === this.stillOpacity) return;
+    this.stillOpacity = opacity;
+    this.still.style.opacity = opacity;
+    if (this.still.hidden !== (opacity === 0)) this.still.hidden = opacity === 0;
   }
 
   // Keep the compressed files and end pose for replays after a longer stay in the content.
