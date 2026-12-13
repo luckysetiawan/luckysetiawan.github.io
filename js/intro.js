@@ -17,6 +17,7 @@
   const vertical = matchMedia("(orientation: portrait)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const count = Math.max(1, parseInt(opening.dataset.frameCount, 10) || 1);
+  const frameRate = Math.max(1, parseFloat(opening.dataset.frameRate) || 24);
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
   const clamp = value => Math.min(1, Math.max(0, value));
@@ -28,8 +29,11 @@
   portrait.prepend(poster);
 
   let layout;
-  const playback = new IntroPlayback(reduced, scheduleRender,
-    () => context && count > 1 ? layout.revealY : 0, preparePlayback);
+  const playback = new IntroPlayback({
+    reduced, scheduleRender, renderNow, frameRate, count,
+    prepare: preparePlayback,
+    destination: () => context && count > 1 ? layout.revealY : 0
+  });
   let sequence;
   let posterSource;
   let cleanupTimer;
@@ -49,7 +53,7 @@
     const fullWidth = parseFloat(getComputedStyle(nameLink).width);
     const start = opening.getBoundingClientRect().top + window.scrollY;
     const end = start + opening.offsetHeight;
-    const distance = Math.max(1, (opening.offsetHeight - stage.offsetHeight) * scrubFraction);
+    const distance = Math.max(1, Math.round((opening.offsetHeight - stage.offsetHeight) * scrubFraction));
     return {
       width: window.innerWidth,
       variant,
@@ -91,8 +95,7 @@
       playback.cancel();
       window.scrollTo(0, Math.round(restorePosition(previous)));
     }
-    cancelAnimationFrame(renderId);
-    render();
+    renderNow();
     // Rotating during the initial black screen replaces the entire pending preload.
     if (waiting && (!previous || variantChanged)) playback.start();
   }
@@ -188,6 +191,11 @@
       name.classList.toggle("is-visible", travel > 0 || (progress > 0 && reachedCue));
     }
     moveLogo(reduced.matches && travel > 0 ? 1 : travel);
+  }
+
+  function renderNow() {
+    if (renderId) cancelAnimationFrame(renderId);
+    render();
   }
 
   function scheduleRender() {

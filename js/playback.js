@@ -1,11 +1,13 @@
-// Share one scroll curve between the opening and subsequent returns.
+// Each exported image represents the same amount of time in the original footage.
 class IntroPlayback {
-  constructor(reduced, render, destination, prepare) {
-    this.holdMs = 500;
-    this.travelMs = 2500;
+  constructor({ reduced, scheduleRender, renderNow, destination, prepare, frameRate, count }) {
+    this.returnDelayMs = 500;
+    this.frameMs = 1000 / frameRate;
+    this.travelMs = (count - 1) * this.frameMs;
     this.loadTimeoutMs = 12000;
     this.prepare = prepare;
-    this.render = render;
+    this.scheduleRender = scheduleRender;
+    this.renderNow = renderNow;
     this.reduced = reduced;
     this.destination = destination;
     const navigation = performance.getEntriesByType("navigation")[0];
@@ -50,7 +52,7 @@ class IntroPlayback {
       if (this.phase !== "paused") this.cancel();
       this.phase = "manual";
       this.scheduleReturn();
-      render();
+      scheduleRender();
     }, { passive: true });
   }
 
@@ -59,7 +61,7 @@ class IntroPlayback {
     this.stopWaiting();
     if (this.reduced.matches || document.hidden || window.scrollY >= this.destination() - 1) return;
     this.phase = "paused";
-    if (!this.touching) this.returnTimer = setTimeout(() => this.start(), this.holdMs);
+    if (!this.touching) this.returnTimer = setTimeout(() => this.start(), this.returnDelayMs);
   }
 
   stopWaiting() {
@@ -73,7 +75,7 @@ class IntroPlayback {
     this.stopWaiting();
     clearTimeout(this.returnTimer);
     cancelAnimationFrame(this.animation);
-    this.render();
+    this.scheduleRender();
   }
 
   async start() {
@@ -88,12 +90,7 @@ class IntroPlayback {
     // Start the deadline before window.load, which can itself wait on an image.
     this.timeout = setTimeout(fallback, this.loadTimeoutMs);
     try {
-      const hold = initial && new Promise(resolve => {
-        const delay = () => setTimeout(resolve, this.holdMs);
-        if (document.readyState === "complete") delay();
-        else window.addEventListener("load", delay, { once: true });
-      });
-      await Promise.all([hold, this.prepare()]);
+      await this.prepare();
     } catch {
       fallback();
       return;
@@ -111,23 +108,25 @@ class IntroPlayback {
       return;
     }
 
-    // Invert the opening's easing to resume at the same position and velocity.
-    const progress = Math.max(0, window.scrollY / target);
-    const offset = Math.acos(1 - 2 * progress) / Math.PI;
+    // Let the filmed movement slow down naturally. Resume on the same timeline.
+    let progress = Math.max(0, window.scrollY / target);
     this.phase = "playing";
     let lastY = window.scrollY;
-    const beginning = performance.now();
+    let previous = performance.now();
     const tick = now => {
-      const elapsed = Math.min(1, offset + Math.max(0, now - beginning) / this.travelMs);
-      const eased = (1 - Math.cos(elapsed * Math.PI)) / 2;
-      const next = Math.round(this.destination() * eased);
-      if (elapsed < 1) this.animation = requestAnimationFrame(tick);
+      // After a busy display tick, stretch the shot instead of skipping through the pose.
+      const delta = Math.min(this.frameMs, Math.max(0, now - previous));
+      previous = now;
+      progress = Math.min(1, progress + delta / this.travelMs);
+      const next = Math.round(this.destination() * progress);
+      if (progress < 1) this.animation = requestAnimationFrame(tick);
       else this.phase = "complete";
       if (next !== lastY) {
         lastY = next;
         this.commandedY = next;
         window.scrollTo(0, next);
-        this.render();
+        // Already inside requestAnimationFrame. Queuing another one loses display ticks.
+        this.renderNow();
       }
     };
     this.animation = requestAnimationFrame(tick);
