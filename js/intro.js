@@ -18,6 +18,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const count = Math.max(1, parseInt(opening.dataset.frameCount, 10) || 1);
   const frameRate = Math.max(1, parseFloat(opening.dataset.frameRate) || 24);
+  const motionFile = opening.dataset.motionFile;
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
   const clamp = value => Math.min(1, Math.max(0, value));
@@ -49,6 +50,7 @@
     name.classList.toggle("is-mobile", mobile.matches);
     const orientation = vertical.matches ? "portrait" : "landscape";
     const variant = mobile.matches ? `mobile-${orientation}` : "desktop";
+    const folder = `./assets/frames/${variant}/`;
     const corner = getComputedStyle(name);
     const fullWidth = parseFloat(getComputedStyle(nameLink).width);
     const start = opening.getBoundingClientRect().top + window.scrollY;
@@ -57,7 +59,8 @@
     return {
       width: window.innerWidth,
       variant,
-      frameURL: index => `./assets/frames/${variant}/portrait-${String(index).padStart(3, "0")}.webp`,
+      frameURL: index => `${folder}portrait-${String(index).padStart(3, "0")}.webp`,
+      motionURL: motionFile && folder + motionFile,
       start, end, distance,
       revealY: Math.round(start + distance),
       sections: sections.map(section => ({ top: section.offsetTop, height: section.offsetHeight })),
@@ -142,7 +145,7 @@
     }
     if (still) return index;
 
-    sequence ??= new FrameSequence(context, poster, finalStill, count, frameURL, frameReady);
+    sequence ??= new FrameSequence(context, poster, finalStill, count, frameURL, frameReady, layout.motionURL);
     const missingPoster = fallback && index === 1 && !poster.naturalWidth;
     sequence.draw(missingPoster ? count : index);
     return sequence.drawn;

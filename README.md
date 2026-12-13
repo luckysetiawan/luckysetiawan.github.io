@@ -9,11 +9,11 @@ This is my personal website. You can visit my website by clicking the link below
 
 Desktop uses the wide shot. Portrait phones hold a fixed crop on the final pose, so Lucky enters from the right. Phones in landscape use a lighter wide sequence. Rotating the phone preserves the current moment in the opening.
 
-| Frame folder under `assets/frames/` | Motion frames | Final still | Full sequence |
-| --- | --- | --- | --- |
-| `desktop/` | 1920 x 1080 | 3840 x 2160 | 6.46 MiB |
-| `mobile-portrait/` | 880 x 1912 | 994 x 2160 | 4.52 MiB |
-| `mobile-landscape/` | 1280 x 720 | 1920 x 1080 | 3.54 MiB |
+| Folder under `assets/frames/` | Motion frames | Final still | Intro download | WebP fallback |
+| --- | --- | --- | --- | --- |
+| `desktop/` | 1920 x 1080 | 3840 x 2160 | 2.45 MiB | 6.46 MiB |
+| `mobile-portrait/` | 880 x 1912 | 994 x 2160 | 1.58 MiB | 4.52 MiB |
+| `mobile-landscape/` | 1280 x 720 | 1920 x 1080 | 1.26 MiB | 3.54 MiB |
 
 The portrait export provides two image pixels per CSS pixel at 440 x 956. The sticky stage fills the visible browser viewport as mobile toolbars change height.
 
@@ -23,7 +23,9 @@ Commit these files to your repository with `index.html` at the root. In **Settin
 
 ## Playback
 
-On a fresh visit, the screen stays black until all 96 files for the active screen variant have downloaded and the first five frames, final still and name have decoded. Playback starts as soon as they are ready. A missing file or a 12-second startup timeout shows the poster and leaves scrolling under manual control.
+On a fresh visit, the screen stays black while the active variant loads. On GitHub Pages, browsers with compatible WebCodecs support download three portrait assets. The poster and sharp final still are the original WebPs. A silent H.264 clip contains frames 2–95. Playback waits for the entire sequence to arrive and the opening frames, final still and name to decode.
+
+Direct `file:` previews, unsupported browsers and missing clips use the individual WebPs. To test the faster path locally, serve the folder on `localhost`. A failed preload or a 12-second startup timeout shows the poster and leaves scrolling under manual control.
 
 The sequence uses frames 38 through 157 of `Web Portfolio.mp4` (zero-based). The 30 fps recording repeats every fifth image in this range, so the export skips source indices divisible by five. The 96 distinct images play at 24 fps. The final pose arrives after 95 intervals, about 3.96 seconds. The name appears one second in, on frame 25, as Lucky starts folding his arms.
 
@@ -31,10 +33,11 @@ Further scrolling moves the logo into the corner. Scrolling back brings it to th
 
 Wheel, touch, pointer, and keyboard input take over immediately, even during loading. The portrait fades from black at frame 1 to full opacity at frame 25 and follows the same curve in reverse. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 
-The motion canvas stays at one resolution. Frame 96 uses a separate image layer. During fast scrubbing the player can display a nearby decoded frame while the requested frame is pending. It runs up to two motion decodes at once and drops cached motion bitmaps after five seconds in the content. The compressed files and final still remain available for replays. Direct file previews use the browser's image loader.
+The motion canvas stays at one resolution. Frame 96 uses a separate image layer. During fast manual jumps the player can briefly show a smaller preview from a previously painted frame while it decodes the requested frame. After five seconds in the content, it releases the decoder, motion frames and previews. The compressed data and final still remain available for replays.
 
 ## Editing the intro
 
 - **Artwork and breakpoints.** Replace `assets/intro-name.svg` and `assets/intro-name-mobile.svg`. The name's `source` media query in `index.html` selects the mobile artwork, logo sizing, and portrait variant. Layout and colors live in `css/portfolio.css`.
 - **Portrait and reveal.** Use matching `portrait-001.webp` through `portrait-096.webp` files in each frame folder. Set `data-frame-count`, `data-frame-rate` and `data-cue-frame` on the opening header in `index.html`. The cue uses the exported frame number starting at 1. The frame count also selects the reduced-motion still.
+- **Replacing the motion clips.** Remove `data-motion-file` when changing portraits unless you also replace each `motion.h264`. The optional clips use H.264 Annex B with one access unit delimiter per image, full-range color, no B-frames and an independent group every six pictures. Each clip excludes the poster and final still. See `js/motion-clip.js` for the decoder.
 - **Motion.** Set `returnDelayMs` and `loadTimeoutMs` in `js/playback.js`. The player derives duration from frame count and frame rate and limits each automatic step to one frame interval after a browser stall. The scroll mapping and logo movement live in `js/intro.js`. The frame loader and decode queue live in `js/frame-sequence.js`.

@@ -1,6 +1,6 @@
 // Compressed files live for one screen variant. Only nearby motion frames become bitmaps.
 class FrameSequence {
-  constructor(context, poster, still, count, urlFor, onFrame) {
+  constructor(context, poster, still, count, urlFor, onFrame, motionURL) {
     this.context = context;
     this.canvas = context.canvas;
     this.poster = poster;
@@ -13,6 +13,8 @@ class FrameSequence {
     this.drawn = 1;
     this.target = 0;
     this.frames = new Map();
+    this.previews = new Map();
+    this.previewStep = Math.ceil(count / 12);
     this.pending = new Map();
     this.files = new Map();
     this.queue = [];
@@ -21,7 +23,8 @@ class FrameSequence {
 
     // The end pose has its own layer so the motion canvas never switches to 4K.
     still.src = urlFor(count);
-    this.preloaded = this.preload();
+    this.selectingSource = true;
+    this.preloaded = this.preload(motionURL);
   }
 
   download(index) {
@@ -44,12 +47,35 @@ class FrameSequence {
     return this.files.get(index);
   }
 
-  async preload() {
+  async preload(motionURL) {
     const final = this.still.decode().then(() => {
       if (this.controller.signal.aborted) return;
       this.finalReady = true;
       if (this.target === this.count - 1) this.onFrame();
     });
+    try {
+      await Promise.all([this.poster.decode(), final, this.loadMotion(motionURL)]);
+      return !this.controller.signal.aborted;
+    } catch {
+      return false;
+    }
+  }
+
+  async loadMotion(url) {
+    const { signal } = this.controller;
+    try {
+      this.clip = await MotionClip.load(url, this.count, signal);
+    } catch {
+      // Older browsers and deployments without the optional clip use the image sequence.
+      this.clip = null;
+    }
+    if (signal.aborted) return;
+    this.selectingSource = false;
+    this.pump();
+    if (!this.clip) await this.preloadImages();
+  }
+
+  async preloadImages() {
     // The poster and final image already own requests 1 and count.
     let next = 2;
     const worker = async () => {
@@ -57,12 +83,7 @@ class FrameSequence {
         if (!await this.download(next++)) throw new Error("Portrait download failed");
       }
     };
-    try {
-      await Promise.all([this.poster.decode(), final, ...Array.from({ length: 5 }, worker)]);
-      return !this.controller.signal.aborted;
-    } catch {
-      return false;
-    }
+    await Promise.all(Array.from({ length: 5 }, worker));
   }
 
   async prepare() {
@@ -76,6 +97,7 @@ class FrameSequence {
       await Promise.all(this.pending.values());
       if (this.target !== start) return;
     }
+    if (this.recovery && !await this.recovery) throw new Error("Motion recovery failed");
     for (let i = Math.max(2, start); i <= Math.min(start + this.ahead, this.count - 1); i++) {
       if (!this.frames.has(i)) throw new Error("Opening frame unavailable");
     }
@@ -87,6 +109,17 @@ class FrameSequence {
   }
 
   async decode(index) {
+    if (this.clip) {
+      try {
+        return await this.clip.decode(index);
+      } catch {
+        // The device can reclaim its video decoder, including during a background pause.
+        if (this.controller.signal.aborted || !this.target) return null;
+        this.clip.trim();
+        this.clip = null;
+        this.recovery = this.preloadImages().then(() => true, () => false);
+      }
+    }
     const file = await this.download(index);
     if (!file || !this.inWindow(index)) return null;
     if (this.canFetch) return createImageBitmap(file);
@@ -96,8 +129,12 @@ class FrameSequence {
 
   // Replace queued work on every seek. At most two decodes can outlive a direction change.
   pump() {
-    while (this.queue.length && this.pending.size < 2) {
+    // While the clip is loading, only an explicit manual seek needs a WebP.
+    if (this.selectingSource && this.target === 1) return;
+    const limit = this.clip || this.selectingSource ? 1 : 2;
+    while (this.queue.length && this.pending.size < limit) {
       const index = this.queue.shift();
+      if (this.selectingSource && index !== this.target) continue;
       if (this.frames.has(index) || this.pending.has(index)) continue;
       const work = this.decode(index).catch(() => null).then(frame => {
         this.pending.delete(index);
@@ -140,11 +177,41 @@ class FrameSequence {
     this.pump();
   }
 
+  // Keep at most twelve small seek previews from frames we already painted.
+  // They are only used while a large jump waits for another video group.
+  rememberPreview(index) {
+    if (!this.clip || index % this.previewStep || this.previews.has(index)) return;
+    const preview = document.createElement("canvas");
+    preview.width = Math.round(this.canvas.width * .4);
+    preview.height = Math.round(this.canvas.height * .4);
+    const context = preview.getContext("2d", { alpha: false });
+    if (!context) return;
+    context.drawImage(this.canvas, 0, 0, preview.width, preview.height);
+    this.previews.set(index, preview);
+  }
+
+  paintMotion(index) {
+    const frame = this.frames.get(index);
+    this.previewing = !frame;
+    if (!frame) {
+      this.context.drawImage(this.previews.get(index), 0, 0, this.canvas.width, this.canvas.height);
+      return;
+    }
+    const width = frame.displayWidth ?? frame.width;
+    const height = frame.displayHeight ?? frame.height;
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+    this.context.drawImage(frame, 0, 0);
+    this.rememberPreview(index);
+  }
+
   draw(index) {
     // If a visitor skips to the end before the still arrives, show the last motion frame.
     const target = index === this.count && !this.finalReady ? this.count - 1 : index;
     const changed = target !== this.target;
-    if (!changed && target === this.drawn) return;
+    if (!changed && target === this.drawn && !this.previewing) return;
 
     // Choose before eviction. Only advance toward the requested frame, never past it.
     let next = target;
@@ -153,17 +220,16 @@ class FrameSequence {
       for (const cached of this.frames.keys()) {
         if ((cached - next) * (target - cached) > 0) next = cached;
       }
-    }
-    if (next !== this.drawn) {
-      if (next > 1 && next < this.count) {
-        const frame = this.frames.get(next);
-        if (this.canvas.width !== frame.width || this.canvas.height !== frame.height) {
-          this.canvas.width = frame.width;
-          this.canvas.height = frame.height;
+      if (Math.abs(target - next) > this.behind) {
+        for (const cached of this.previews.keys()) {
+          if (cached === target || (cached - next) * (target - cached) > 0) next = cached;
         }
-        this.context.drawImage(frame, 0, 0);
       }
+    }
+    if (next !== this.drawn || (this.previewing && this.frames.has(next))) {
       const hideCanvas = next === 1 || next === this.count;
+      if (hideCanvas) this.previewing = false;
+      else this.paintMotion(next);
       if (this.canvas.hidden !== hideCanvas) this.canvas.hidden = hideCanvas;
       const hideStill = next !== this.count;
       if (this.still.hidden !== hideStill) this.still.hidden = hideStill;
@@ -178,11 +244,14 @@ class FrameSequence {
     this.first = this.last = this.previous = this.target = 0;
     for (const frame of this.frames.values()) frame.close?.();
     this.frames.clear();
+    this.previews.clear();
+    this.clip?.trim();
   }
 
   dispose() {
     this.controller.abort();
     this.trim();
+    this.clip = null;
     this.files.clear();
   }
 }
