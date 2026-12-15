@@ -1,5 +1,27 @@
 // Each exported image represents the same amount of time in the original footage.
 class IntroPlayback {
+  static resolveAnchor() {
+    // A trailing "#" and a URL without a fragment both have an empty location.hash.
+    const hashStart = location.href.indexOf("#");
+    if (hashStart === -1) return "";
+
+    let id = location.hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // A malformed escape can still be part of a literal element ID.
+    }
+    if (id && document.getElementById(id)) return id;
+
+    // Remove obsolete routes such as #/3 without navigating or adding a history entry.
+    try {
+      history.replaceState(history.state, "", location.href.slice(0, hashStart));
+    } catch {
+      // Playback can still start when the browser disallows URL changes.
+    }
+    return "top";
+  }
+
   constructor({ reduced, isActive, scheduleRender, renderNow, destination, prepare, frameRate, count }) {
     this.returnDelayMs = 500;
     this.frameMs = 1000 / frameRate;
@@ -11,8 +33,8 @@ class IntroPlayback {
     this.reduced = reduced;
     this.isActive = isActive;
     this.destination = destination;
-    const atStart = window.scrollY === 0 && (!location.hash || location.hash === "#top") &&
-      !reduced.matches;
+    const anchor = IntroPlayback.resolveAnchor();
+    const atStart = window.scrollY === 0 && (!anchor || anchor === "top") && !reduced.matches;
     this.phase = atStart ? "waiting" : "manual";
     this.commandedY = null;
 
@@ -32,6 +54,16 @@ class IntroPlayback {
     };
     window.addEventListener("touchend", release, input);
     window.addEventListener("touchcancel", release, input);
+    window.addEventListener("hashchange", () => {
+      if (IntroPlayback.resolveAnchor() !== "top" || reduced.matches) return;
+      // An obsolete route has no native scroll target. Treat it like the corner logo.
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      // Changing only the fragment at frame 1 may produce no scroll event.
+      if (this.phase === "manual" || this.phase === "complete") {
+        this.phase = "paused";
+        this.scheduleReturn();
+      }
+    });
     window.addEventListener("scroll", () => {
       if (!this.isActive()) return;
       // A scroll event from the last tick can arrive after input cancels playback.
