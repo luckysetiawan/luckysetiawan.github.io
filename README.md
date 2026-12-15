@@ -31,7 +31,7 @@ The sequence uses frames 38 through 157 of `Web Portfolio.mp4` (zero-based). The
 
 Further scrolling moves the logo into the corner. Scrolling back brings it to the center and hides it below frame 25. Selecting the corner logo returns to the black opening. Opening or reloading the page at `#top` also starts the intro. If you pause above the final pose for 0.5 seconds, playback resumes from your position at the original speed.
 
-The intro preloads even when opened in a background tab. Playback and auto-scroll wait until the page is visible, has focus, and the assets are ready. Switching apps or tabs, or minimizing the browser, pauses playback while downloads continue. Returning resumes from the same frame, even if the window was resized or the phone rotated. Tapping during loading keeps autoplay queued. Scrolling takes control immediately.
+The intro preloads even when opened in a background tab. On touch-first devices, playback starts as soon as the page is visible and the assets are ready, without a tap. On desktop, the browser window must also have focus. Switching apps or tabs, or minimizing the browser, pauses playback while downloads continue. Returning resumes from the same frame, even if the window was resized or the phone rotated. Tapping during loading keeps autoplay queued. Scrolling takes control immediately.
 
 The portrait fades from black at frame 1 to full opacity at frame 25 and follows the same curve in reverse. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 

@@ -15,6 +15,7 @@
   // The SVG source in index.html defines the mobile breakpoint for all artwork.
   const mobile = matchMedia(name.querySelector("source").media);
   const vertical = matchMedia("(orientation: portrait)");
+  const touchFirst = matchMedia("(pointer: coarse)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const count = Math.max(1, parseInt(opening.dataset.frameCount, 10) || 1);
   const frameRate = Math.max(1, parseFloat(opening.dataset.frameRate) || 24);
@@ -34,7 +35,8 @@
   portrait.prepend(poster);
 
   let layout;
-  const inForeground = () => !document.hidden && document.hasFocus();
+  // A visible phone tab can report no focus until the first tap.
+  const inForeground = () => !document.hidden && (touchFirst.matches || document.hasFocus());
   let active = inForeground();
   let resumeFrame = null;
   const playback = new IntroPlayback({
