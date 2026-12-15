@@ -117,7 +117,7 @@ class FrameSequence {
         if (this.controller.signal.aborted || !this.target) return null;
         this.clip.trim();
         this.clip = null;
-        this.recovery = this.preloadImages().then(() => true, () => false);
+        this.recovery = this.preloadImages().then(() => !this.controller.signal.aborted, () => false);
       }
     }
     const file = await this.download(index);
@@ -129,6 +129,7 @@ class FrameSequence {
 
   // Replace queued work on every seek. At most two decodes can outlive a direction change.
   pump() {
+    if (this.controller.signal.aborted) return;
     // While the clip is loading, only an explicit manual seek needs a WebP.
     if (this.selectingSource && this.target === 1) return;
     const limit = this.clip || this.selectingSource ? 1 : 2;

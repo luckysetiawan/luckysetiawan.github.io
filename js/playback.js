@@ -1,6 +1,6 @@
 // Each exported image represents the same amount of time in the original footage.
 class IntroPlayback {
-  constructor({ reduced, scheduleRender, renderNow, destination, prepare, frameRate, count }) {
+  constructor({ reduced, isActive, scheduleRender, renderNow, destination, prepare, frameRate, count }) {
     this.returnDelayMs = 500;
     this.frameMs = 1000 / frameRate;
     this.travelMs = (count - 1) * this.frameMs;
@@ -9,21 +9,17 @@ class IntroPlayback {
     this.scheduleRender = scheduleRender;
     this.renderNow = renderNow;
     this.reduced = reduced;
+    this.isActive = isActive;
     this.destination = destination;
-    const navigation = performance.getEntriesByType("navigation")[0];
-    const atStart = window.scrollY === 0 && !location.hash && !document.hidden &&
-      !reduced.matches && navigation?.type !== "back_forward";
+    const atStart = window.scrollY === 0 && (!location.hash || location.hash === "#top") &&
+      !reduced.matches;
     this.phase = atStart ? "waiting" : "manual";
     this.commandedY = null;
 
     const input = { capture: true, passive: true };
-    const interrupt = () => this.cancel();
+    const interrupt = () => this.interrupt();
     window.addEventListener("keydown", interrupt, input);
-    window.addEventListener("wheel", () => {
-      // Trackpads can keep sending deltas after reaching the top.
-      if (this.phase === "paused") this.scheduleReturn();
-      else interrupt();
-    }, input);
+    window.addEventListener("wheel", interrupt, input);
     window.addEventListener("pointerdown", interrupt, input);
     // Native touch scrolling can cancel pointer events before the finger lifts.
     window.addEventListener("touchstart", () => {
@@ -36,15 +32,8 @@ class IntroPlayback {
     };
     window.addEventListener("touchend", release, input);
     window.addEventListener("touchcancel", release, input);
-    const suspend = () => {
-      this.touching = false;
-      interrupt();
-    };
-    window.addEventListener("pagehide", suspend);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) suspend();
-    });
     window.addEventListener("scroll", () => {
+      if (!this.isActive()) return;
       // A scroll event from the last tick can arrive after input cancels playback.
       const commanded = this.commandedY;
       this.commandedY = null;
@@ -56,10 +45,29 @@ class IntroPlayback {
     }, { passive: true });
   }
 
+  interrupt() {
+    // Only actual scrolling takes over during startup. A tap can leave the page at frame 1.
+    if (!this.isActive() || (this.phase !== "playing" && this.phase !== "paused")) return;
+    this.cancel();
+    this.scheduleReturn();
+  }
+
+  suspend() {
+    this.touching = false;
+    this.commandedY = null;
+    this.cancel("paused");
+  }
+
+  scrollTo(y) {
+    if (window.scrollY === y) return;
+    this.commandedY = y;
+    window.scrollTo(0, y);
+  }
+
   scheduleReturn() {
     clearTimeout(this.returnTimer);
     this.stopWaiting();
-    if (this.reduced.matches || document.hidden || window.scrollY >= this.destination() - 1) return;
+    if (this.reduced.matches || !this.isActive() || window.scrollY >= this.destination() - 1) return;
     this.phase = "paused";
     if (!this.touching) this.returnTimer = setTimeout(() => this.start(), this.returnDelayMs);
   }
@@ -79,8 +87,14 @@ class IntroPlayback {
   }
 
   async start() {
+    // A background preload has no playback deadline until the tab becomes visible.
+    if (!this.isActive()) {
+      this.suspend();
+      return;
+    }
     const initial = this.phase === "waiting";
     if (!initial && this.phase !== "paused") return;
+    clearTimeout(this.returnTimer);
     this.stopWaiting();
     // A late load must never restart a cancelled opening or an older return.
     const attempt = this.attempt = {};
@@ -103,7 +117,7 @@ class IntroPlayback {
 
   play() {
     const target = this.destination();
-    if (this.reduced.matches || document.hidden || window.scrollY >= target - 1) {
+    if (this.reduced.matches || !this.isActive() || window.scrollY >= target - 1) {
       this.cancel();
       return;
     }
@@ -114,6 +128,7 @@ class IntroPlayback {
     let lastY = window.scrollY;
     let previous = performance.now();
     const tick = now => {
+      if (!this.isActive() || this.phase !== "playing") return;
       // After a busy display tick, stretch the shot instead of skipping through the pose.
       const delta = Math.min(this.frameMs, Math.max(0, now - previous));
       previous = now;
@@ -123,8 +138,7 @@ class IntroPlayback {
       else this.phase = "complete";
       if (next !== lastY) {
         lastY = next;
-        this.commandedY = next;
-        window.scrollTo(0, next);
+        this.scrollTo(next);
         // Already inside requestAnimationFrame. Queuing another one loses display ticks.
         this.renderNow();
       }

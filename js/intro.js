@@ -23,6 +23,7 @@
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
   const clamp = value => Math.min(1, Math.max(0, value));
+  const frameAt = progress => 1 + Math.round(progress * (count - 1));
   const poster = new Image();
   poster.className = "poster";
   poster.alt = "Lucky in a dark shirt against a woven wall.";
@@ -31,8 +32,12 @@
   portrait.prepend(poster);
 
   let layout;
+  const inForeground = () => !document.hidden && document.hasFocus();
+  let active = inForeground();
+  let resumeFrame = null;
   const playback = new IntroPlayback({
     reduced, scheduleRender, renderNow, frameRate, count,
+    isActive: () => active && !document.hidden,
     prepare: preparePlayback,
     destination: () => context && count > 1 ? layout.revealY : 0
   });
@@ -88,6 +93,8 @@
   }
 
   function measure() {
+    // The first render starts the downloads and primes frame 1, even in a background tab.
+    if (!active && layout) return;
     const previous = layout;
     layout = measureLayout();
     lastIndex = undefined;
@@ -95,9 +102,18 @@
     const variantChanged = previous && previous.variant !== layout.variant;
     const waiting = playback.phase === "waiting" && window.scrollY === 0;
     if (variantChanged) releaseSequence();
-    if (previous && !waiting && (previous.width !== layout.width || variantChanged)) {
-      playback.cancel();
+    if (resumeFrame !== null) {
+      let offset = Math.round((lastY - previous.start) * layout.distance / previous.distance);
+      // A resized viewport can round the saved scroll offset into an adjacent frame.
+      if (frameAt(offset / layout.distance) !== resumeFrame) {
+        offset = Math.round((resumeFrame - 1) * layout.distance / (count - 1));
+      }
+      playback.scrollTo(layout.start + offset);
+      resumeFrame = null;
+    } else if (previous && !waiting && (previous.width !== layout.width || variantChanged)) {
       window.scrollTo(0, Math.round(restorePosition(previous)));
+      // Resizing at frame 1 can restore the same scroll position without a scroll event.
+      playback.interrupt();
     }
     renderNow();
     // Rotating during the initial black screen replaces the entire pending preload.
@@ -111,6 +127,8 @@
     canvas.hidden = true;
     finalStill.hidden = true;
     finalStill.removeAttribute("src");
+    poster.onerror = null;
+    poster.removeAttribute("src");
     posterSource = null;
   }
 
@@ -175,7 +193,7 @@
     renderId = 0;
     lastY = window.scrollY;
     const progress = clamp((lastY - layout.start) / layout.distance);
-    const index = 1 + Math.round(progress * (count - 1));
+    const index = frameAt(progress);
     const travel = clamp((lastY - layout.revealY) / layout.distance);
     const pastOpening = lastY >= layout.end - 1;
     if (inContent !== pastOpening) {
@@ -205,7 +223,7 @@
   }
 
   function scheduleRender() {
-    if (!renderId) renderId = requestAnimationFrame(render);
+    if (active && !renderId) renderId = requestAnimationFrame(render);
   }
 
   function preparePlayback() {
@@ -213,6 +231,38 @@
     return Promise.all([sequence.prepare(), name.querySelector("img").decode()]);
   }
 
+  function suspend() {
+    if (!active) return;
+    active = false;
+    if (sequence && playback.phase === "playing") {
+      // Decoding can lag behind the requested scroll position.
+      resumeFrame = sequence.drawn;
+    } else if (sequence && playback.phase === "paused") {
+      resumeFrame = frameAt(clamp((lastY - layout.start) / layout.distance));
+    }
+    playback.suspend();
+    cancelAnimationFrame(renderId);
+    renderId = 0;
+  }
+
+  function activate() {
+    if (active || !inForeground()) return;
+    active = true;
+    measure();
+    if (playback.phase === "paused") playback.start();
+  }
+
+  window.addEventListener("pagehide", suspend);
+  window.addEventListener("pageshow", activate);
+  document.addEventListener("freeze", suspend);
+  document.addEventListener("resume", activate);
+  // A browser window can stay visible while another application has focus.
+  window.addEventListener("blur", suspend);
+  window.addEventListener("focus", activate);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) suspend();
+    else activate();
+  });
   window.addEventListener("resize", measure);
   reduced.addEventListener("change", () => {
     playback.cancel();

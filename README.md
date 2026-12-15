@@ -29,9 +29,11 @@ Direct `file:` previews, unsupported browsers and missing clips use the individu
 
 The sequence uses frames 38 through 157 of `Web Portfolio.mp4` (zero-based). The 30 fps recording repeats every fifth image in this range, so the export skips source indices divisible by five. The 96 distinct images play at 24 fps. The final pose arrives after 95 intervals, about 3.96 seconds. The name appears one second in, on frame 25, as Lucky starts folding his arms.
 
-Further scrolling moves the logo into the corner. Scrolling back brings it to the center and hides it below frame 25. Selecting the corner logo returns to the black opening. If you pause above the final pose for 0.5 seconds, playback resumes from your position at the original speed.
+Further scrolling moves the logo into the corner. Scrolling back brings it to the center and hides it below frame 25. Selecting the corner logo returns to the black opening. Opening or reloading the page at `#top` also starts the intro. If you pause above the final pose for 0.5 seconds, playback resumes from your position at the original speed.
 
-Wheel, touch, pointer, and keyboard input take over immediately, even during loading. The portrait fades from black at frame 1 to full opacity at frame 25 and follows the same curve in reverse. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
+The intro preloads even when opened in a background tab. Playback and auto-scroll wait until the page is visible, has focus, and the assets are ready. Switching apps or tabs, or minimizing the browser, pauses playback while downloads continue. Returning resumes from the same frame, even if the window was resized or the phone rotated. Tapping during loading keeps autoplay queued. Scrolling takes control immediately.
+
+The portrait fades from black at frame 1 to full opacity at frame 25 and follows the same curve in reverse. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 
 The motion canvas stays at one resolution. Over the last quarter-second (frames 90–95), the full-resolution still fades in over the opaque canvas. The blend follows scroll position in both directions. Frame 96 shows only the original still.
 
