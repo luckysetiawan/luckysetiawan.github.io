@@ -23,7 +23,7 @@ Commit these files to your repository with `index.html` at the root. In **Settin
 
 ## Playback
 
-On a fresh visit, the screen stays black while the active variant loads. On GitHub Pages, browsers with compatible WebCodecs support download three portrait assets. The poster and sharp final still are the original WebPs. A silent H.264 clip contains frames 2–95. Playback waits for the entire sequence to arrive and the opening frames, final still and name to decode.
+On a fresh visit, the screen stays black while the active variant loads. On GitHub Pages, browsers with compatible WebCodecs support download three portrait assets. The poster and sharp final still are the original WebPs. A silent H.264 clip contains frames 2–95. Playback starts once the motion download is complete and the poster, opening frames and name have decoded. The full-resolution still downloads separately after the motion data arrives, or sooner if you scroll straight to the end.
 
 Direct `file:` previews, unsupported browsers and missing clips use the individual WebPs. To test the faster path locally, serve the folder on `localhost`. A failed preload or a 12-second startup timeout shows the poster and leaves scrolling under manual control.
 
@@ -35,9 +35,9 @@ The intro preloads even when opened in a background tab. Playback and auto-scrol
 
 The portrait fades from black at frame 1 to full opacity at frame 25 and follows the same curve in reverse. Reduced motion loads only the final still and skips all automatic scrolling. Rotating in the content sections preserves the reading position and defers the new portrait sequence until the opening comes back into view.
 
-The motion canvas stays at one resolution. Over the last quarter-second (frames 90–95), the full-resolution still fades in over the opaque canvas. The blend follows scroll position in both directions. Frame 96 shows only the original still.
+The motion canvas stays at one resolution. Over the last quarter-second (frames 90–95), the full-resolution still fades in over the opaque canvas. The blend follows scroll position in both directions. Frame 96 shows only the original still. If the still arrives late, the last motion frame stays visible until the still is ready.
 
-During fast manual jumps the player can briefly show a smaller preview from a previously painted frame while it decodes the requested frame. After five seconds in the content, it releases the decoder, motion frames and previews. The compressed data and final still remain available for replays.
+During fast manual jumps the player can briefly show a smaller preview from a previously painted frame while it decodes the requested frame. After 30 seconds of inactivity in the intro or five seconds in the content, it releases the decoder, decoded motion frames and previews. The painted canvas, compressed data and final still remain available for resume and replay.
 
 ## Editing the intro
 

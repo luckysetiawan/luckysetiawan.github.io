@@ -21,8 +21,6 @@ class FrameSequence {
     this.controller = new AbortController();
     this.canFetch = location.protocol !== "file:" && typeof createImageBitmap === "function";
 
-    // The end pose has its own layer so the motion canvas never switches to 4K.
-    still.src = urlFor(count);
     this.selectingSource = true;
     this.preloaded = this.preload(motionURL);
   }
@@ -48,17 +46,26 @@ class FrameSequence {
   }
 
   async preload(motionURL) {
-    const final = this.still.decode().then(() => {
-      if (this.controller.signal.aborted) return;
-      this.finalReady = true;
-      this.onFrame();
-    });
     try {
-      await Promise.all([this.poster.decode(), final, this.loadMotion(motionURL)]);
+      await Promise.all([this.poster.decode(), this.loadMotion(motionURL)]);
       return !this.controller.signal.aborted;
     } catch {
       return false;
     }
+  }
+
+  async loadStill() {
+    if (this.controller.signal.aborted || this.still.hasAttribute("src")) return;
+    this.still.src = this.urlFor(this.count);
+    try {
+      await this.still.decode();
+    } catch {
+      // Keep the last motion frame visible if the full-resolution image is unavailable.
+      return;
+    }
+    if (this.controller.signal.aborted) return;
+    this.finalReady = true;
+    this.onFrame();
   }
 
   async loadMotion(url) {
@@ -73,6 +80,8 @@ class FrameSequence {
     this.selectingSource = false;
     this.pump();
     if (!this.clip) await this.preloadImages();
+    // Give motion the available bandwidth first. Playback can begin while the still loads.
+    this.loadStill();
   }
 
   async preloadImages() {
@@ -87,6 +96,8 @@ class FrameSequence {
   }
 
   async prepare() {
+    // Releasing a long touch can resume a trimmed sequence without a new scroll event.
+    if (!this.target) this.seek(this.drawn);
     const start = this.target;
     if (!await this.preloaded) throw new Error("Portrait unavailable");
     if (!start || this.target !== start) return;
@@ -209,7 +220,8 @@ class FrameSequence {
   }
 
   draw(index) {
-    // If a visitor skips to the end before the still arrives, show the last motion frame.
+    // A manual jump to the end can precede even the motion download.
+    if (index === this.count && !this.finalReady) this.loadStill();
     const target = index === this.count && !this.finalReady ? this.count - 1 : index;
     const changed = target !== this.target;
     if (!changed && target === this.drawn && !this.previewing) return;
@@ -254,12 +266,13 @@ class FrameSequence {
     if (this.still.hidden !== (opacity === 0)) this.still.hidden = opacity === 0;
   }
 
-  // Keep the compressed files and end pose for replays after a longer stay in the content.
+  // Preserve the painted canvas, poster, still and compressed files for an exact resume.
   trim() {
     this.queue.length = 0;
     this.first = this.last = this.previous = this.target = 0;
     for (const frame of this.frames.values()) frame.close?.();
     this.frames.clear();
+    for (const preview of this.previews.values()) preview.width = 0;
     this.previews.clear();
     this.clip?.trim();
   }

@@ -22,6 +22,8 @@
   const blendFrames = Math.min(count - 2, Math.round(frameRate * .25));
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
+  const idleTrimMs = 30000;
+  const contentTrimMs = 5000;
   const clamp = value => Math.min(1, Math.max(0, value));
   const frameAt = progress => 1 + Math.round(progress * (count - 1));
   const poster = new Image();
@@ -47,7 +49,7 @@
   let inContent = false;
   let lastIndex;
   let lastOpacity;
-  let lastFallback;
+  let lastPhase;
   let lastY = window.scrollY;
   let renderId = 0;
   let lastLogoProgress;
@@ -120,6 +122,11 @@
     if (waiting && (!previous || variantChanged)) playback.start();
   }
 
+  function scheduleTrim(delay) {
+    clearTimeout(cleanupTimer);
+    if (sequence) cleanupTimer = setTimeout(() => sequence.trim(), delay);
+  }
+
   function releaseSequence() {
     clearTimeout(cleanupTimer);
     sequence?.dispose();
@@ -139,10 +146,12 @@
   }
 
   function renderPortrait(index) {
-    const fallback = playback.phase === "fallback";
-    if (lastIndex === index && lastFallback === fallback) return sequence?.drawn ?? index;
+    const phase = playback.phase;
+    // A press can pause playback without changing the frame.
+    if (lastIndex === index && lastPhase === phase) return sequence?.drawn ?? index;
     lastIndex = index;
-    lastFallback = fallback;
+    lastPhase = phase;
+    const fallback = phase === "fallback";
     const { frameURL } = layout;
     const still = reduced.matches || !context || count === 1;
     const source = frameURL(still ? count : 1);
@@ -167,6 +176,12 @@
     sequence ??= new FrameSequence(context, poster, finalStill, count, frameURL, frameReady, layout.motionURL);
     const missingPoster = fallback && index === 1 && !poster.naturalWidth;
     sequence.draw(missingPoster ? count : index);
+    if (index === count || phase !== "playing") {
+      scheduleTrim(idleTrimMs);
+    } else if (cleanupTimer) {
+      clearTimeout(cleanupTimer);
+      cleanupTimer = undefined;
+    }
     return sequence.drawn;
   }
 
@@ -199,11 +214,10 @@
     if (inContent !== pastOpening) {
       inContent = pastOpening;
       lastIndex = undefined;
-      clearTimeout(cleanupTimer);
       if (inContent) {
         name.classList.add("is-visible");
         // A brief visit to the content shouldn't discard the frames for a reverse scroll.
-        if (sequence) cleanupTimer = setTimeout(() => sequence?.trim(), 5000);
+        scheduleTrim(contentTrimMs);
       }
     }
     if (!inContent) {
@@ -241,6 +255,7 @@
       resumeFrame = frameAt(clamp((lastY - layout.start) / layout.distance));
     }
     playback.suspend();
+    if (!inContent) scheduleTrim(idleTrimMs);
     cancelAnimationFrame(renderId);
     renderId = 0;
   }
