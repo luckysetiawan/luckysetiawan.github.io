@@ -20,7 +20,8 @@
   const count = Math.max(1, parseInt(opening.dataset.frameCount, 10) || 1);
   const frameRate = Math.max(1, parseFloat(opening.dataset.frameRate) || 24);
   const motionFile = opening.dataset.motionFile;
-  const blendFrames = Math.min(count - 2, Math.round(frameRate * .25));
+  const blendMs = 250;
+  const blendFrames = Math.min(count - 2, Math.round(frameRate * blendMs / 1000));
   const cue = Math.min(count, Math.max(1, parseInt(opening.dataset.cueFrame, 10) || count));
   const scrubFraction = .9;
   const idleTrimMs = 30000;
@@ -39,8 +40,9 @@
   const inForeground = () => !document.hidden && (touchFirst.matches || document.hasFocus());
   let active = inForeground();
   let resumeFrame = null;
+  let scrolledWhileBlurred = false;
   const playback = new IntroPlayback({
-    reduced, scheduleRender, renderNow, frameRate, count,
+    reduced, scheduleRender, renderNow, onInactiveScroll, frameRate, count,
     isActive: () => active && !document.hidden,
     prepare: preparePlayback,
     destination: () => context && count > 1 ? layout.revealY : 0
@@ -106,7 +108,10 @@
     const variantChanged = previous && previous.variant !== layout.variant;
     const waiting = playback.phase === "waiting" && window.scrollY === 0;
     if (variantChanged) releaseSequence();
-    if (resumeFrame !== null) {
+    if (scrolledWhileBlurred) {
+      // Keep the visitor's new position, including a jump straight to the content.
+      resumeFrame = null;
+    } else if (resumeFrame !== null) {
       let offset = Math.round((lastY - previous.start) * layout.distance / previous.distance);
       // A resized viewport can round the saved scroll offset into an adjacent frame.
       if (frameAt(offset / layout.distance) !== resumeFrame) {
@@ -225,7 +230,7 @@
     if (!inContent) {
       const displayed = renderPortrait(index);
       // Update between frame boundaries too, in either scroll direction.
-      sequence?.blendStill(progress, blendFrames);
+      if (sequence?.blendStill(progress, blendFrames, blendMs)) scheduleRender();
       // Hide on rewind immediately, even if the canvas is still decoding the earlier frame.
       const reachedCue = index >= cue && displayed >= cue;
       name.classList.toggle("is-visible", travel > 0 || (progress > 0 && reachedCue));
@@ -239,7 +244,9 @@
   }
 
   function scheduleRender() {
-    if (active && !renderId) renderId = requestAnimationFrame(render);
+    if (!renderId && (active || (scrolledWhileBlurred && !document.hidden))) {
+      renderId = requestAnimationFrame(render);
+    }
   }
 
   function preparePlayback() {
@@ -262,11 +269,26 @@
     renderId = 0;
   }
 
+  function onInactiveScroll() {
+    // A visible window can receive wheel input without gaining focus.
+    if (document.hidden || window.scrollY === lastY) return;
+    scrolledWhileBlurred = true;
+    scheduleRender();
+  }
+
   function activate() {
     if (active || !inForeground()) return;
+    // Focus can arrive before the browser dispatches the last scroll event.
+    if (layout.width === window.innerWidth) onInactiveScroll();
     active = true;
     measure();
-    if (playback.phase === "paused") playback.start();
+    if (scrolledWhileBlurred) {
+      scrolledWhileBlurred = false;
+      playback.cancel();
+      playback.scheduleReturn();
+    } else if (playback.phase === "paused") {
+      playback.start();
+    }
   }
 
   window.addEventListener("pagehide", suspend);

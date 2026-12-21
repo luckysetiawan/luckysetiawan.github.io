@@ -9,9 +9,10 @@ Personal portfolio with a scroll-controlled portrait intro. No build step requir
 
 The intro runs at 24 fps for 96 frames (3.96 seconds). The portrait fades in from black and the name appears at frame 25. Scroll past the final pose to dock the logo. Select it to replay.
 
-- Background tabs preload the intro. Switching tabs or apps pauses playback. Returning resumes at the same frame.
+- Background tabs preload the intro. Switching tabs or apps pauses playback. Returning resumes at the same frame unless you scrolled the visible window while it was unfocused.
+- The HD still blends in over the last quarter-second. If it arrives late, the same blend runs over the last motion frame without delaying startup.
 - Scrolling takes control. Playback resumes after 0.5 seconds of inactivity. Reduced motion shows only the final still.
-- The page opens with the intro unless the link points to an existing content section.
+- Direct links to `#closing-title` and `#work-title` place the heading below the fixed logo and its gradient.
 
 ## Editing
 

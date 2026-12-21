@@ -22,7 +22,7 @@ class IntroPlayback {
     return "top";
   }
 
-  constructor({ reduced, isActive, scheduleRender, renderNow, destination, prepare, frameRate, count }) {
+  constructor({ reduced, isActive, scheduleRender, renderNow, onInactiveScroll, destination, prepare, frameRate, count }) {
     this.returnDelayMs = 500;
     this.frameMs = 1000 / frameRate;
     this.travelMs = (count - 1) * this.frameMs;
@@ -65,7 +65,7 @@ class IntroPlayback {
       }
     });
     window.addEventListener("scroll", () => {
-      if (!this.isActive()) return;
+      if (!this.isActive()) return onInactiveScroll();
       // A scroll event from the last tick can arrive after input cancels playback.
       const commanded = this.commandedY;
       this.commandedY = null;

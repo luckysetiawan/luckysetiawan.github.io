@@ -5,6 +5,7 @@ class FrameSequence {
     this.canvas = context.canvas;
     this.poster = poster;
     this.still = still;
+    this.stillReadyAt = null;
     this.count = count;
     this.urlFor = urlFor;
     this.onFrame = onFrame;
@@ -64,7 +65,7 @@ class FrameSequence {
       return;
     }
     if (this.controller.signal.aborted) return;
-    this.finalReady = true;
+    this.stillReadyAt = performance.now();
     this.onFrame();
   }
 
@@ -221,8 +222,9 @@ class FrameSequence {
 
   draw(index) {
     // A manual jump to the end can precede even the motion download.
-    if (index === this.count && !this.finalReady) this.loadStill();
-    const target = index === this.count && !this.finalReady ? this.count - 1 : index;
+    const waitingForStill = index === this.count && this.stillReadyAt === null;
+    if (waitingForStill) this.loadStill();
+    const target = waitingForStill ? this.count - 1 : index;
     const changed = target !== this.target;
     if (!changed && target === this.drawn && !this.previewing) return;
 
@@ -240,30 +242,39 @@ class FrameSequence {
       }
     }
     if (next !== this.drawn || (this.previewing && this.frames.has(next))) {
-      const hideCanvas = next === 1 || next === this.count;
-      if (hideCanvas) this.previewing = false;
-      else this.paintMotion(next);
-      if (this.canvas.hidden !== hideCanvas) this.canvas.hidden = hideCanvas;
+      if (next === 1 || next === this.count) {
+        this.previewing = false;
+        if (next === 1) this.canvas.hidden = true;
+      } else {
+        this.paintMotion(next);
+        if (this.canvas.hidden) this.canvas.hidden = false;
+      }
       this.drawn = next;
     }
     if (changed) this.seek(target);
   }
 
-  blendStill(progress, blendFrames) {
-    // Keep the canvas opaque underneath. The still must fully cover it by
-    // the half-frame boundary where rounding selects the last picture.
-    let opacity = 0;
+  blendStill(progress, blendFrames, blendMs) {
+    // Rounding selects the last picture half a frame before the scroll ends.
+    let fraction = 0;
     if (this.drawn === this.count) {
-      opacity = 1;
-    } else if (this.finalReady && blendFrames > 0 && this.drawn >= this.count - blendFrames) {
+      fraction = 1;
+    } else if (this.stillReadyAt !== null && blendFrames > 0 && this.drawn >= this.count - blendFrames) {
       const remaining = (1 - progress) * (this.count - 1) - .5;
-      const t = Math.max(0, Math.min(1, 1 - remaining / blendFrames));
-      opacity = t * t * (3 - 2 * t);
+      fraction = Math.max(0, Math.min(1, 1 - remaining / blendFrames));
     }
-    if (opacity === this.stillOpacity) return;
-    this.stillOpacity = opacity;
-    this.still.style.opacity = opacity;
-    if (this.still.hidden !== (opacity === 0)) this.still.hidden = opacity === 0;
+
+    // A late decode can finish after scrolling stops. Limit the blend by time
+    // since decode, while allowing an immediate rewind to any earlier frame.
+    const t = fraction > 0 ? Math.min(fraction, (performance.now() - this.stillReadyAt) / blendMs) : 0;
+    const opacity = t * t * (3 - 2 * t);
+    if (opacity !== this.stillOpacity) {
+      this.stillOpacity = opacity;
+      this.still.style.opacity = opacity;
+      if (this.still.hidden !== (opacity === 0)) this.still.hidden = opacity === 0;
+      if (opacity === 1) this.canvas.hidden = true;
+    }
+    return t < fraction;
   }
 
   // Preserve the painted canvas, poster, still and compressed files for an exact resume.
