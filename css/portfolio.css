@@ -149,9 +149,157 @@ body, h1, h2, p { margin: 0; }
 .name.is-mobile { width: 7rem; }
 .name.is-mobile a { width: min(78vw, 125svh); }
 
-@media (max-width: 700px) {
+.contact {
+  --profile-font-size: clamp(1.125rem, 1.6vw, 1.625rem);
+  --contact-icon-gap: .8em;
+  --contact-divider: 1px solid #383838;
+  --contact-row-height: clamp(2.75rem, 8dvh, 5rem);
+}
+.contact .closing-copy { align-items: center; }
+
+.contact a {
+  display: flex;
+  align-items: center;
+  gap: var(--contact-icon-gap);
+  min-height: 2.75rem;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: -.025em;
+  outline-offset: 4px;
+}
+
+.contact a::after {
+  content: "";
+  width: .85em;
+  height: .85em;
+  flex: none;
+  margin-left: auto;
+  background: url("../assets/icons/arrow-up-right.svg") center / contain no-repeat;
+  opacity: .65;
+}
+
+.email-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1rem;
+  font-size: clamp(1rem, 1.8vw, 1.875rem);
+}
+
+.email-link {
+  flex: 0 0 2.75rem;
+  justify-content: center;
+}
+
+.contact .email-link::after { margin-left: 0; }
+
+.copy-email {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #737370;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: -.025em;
+  outline-offset: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact-email { overflow-wrap: anywhere; user-select: text; }
+.copy-email svg { flex: none; width: min(1.1em, 20px); opacity: .65; }
+.copy-email:disabled { cursor: text; }
+.copy-email:disabled svg { display: none; }
+.copy-email:is(:active, :focus-visible, .is-copied) svg { opacity: 1; }
+.copy-email:not(.is-copied) .check-icon,
+.copy-email.is-copied .copy-icon { display: none; }
+
+.copy-status {
+  position: absolute;
+  top: calc(100% + .375rem);
+  right: 0;
+  color: var(--ink);
+  font-size: .875rem;
+  pointer-events: none;
+}
+
+.contact-profiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--profile-font-size);
+  border-bottom: var(--contact-divider);
+}
+
+.contact-profiles a {
+  min-height: var(--contact-row-height);
+  border-top: var(--contact-divider);
+}
+
+.contact-profiles img { width: 1em; height: 1em; }
+.contact a:is(:hover, :focus-visible)::after { opacity: 1; }
+.contact :is(a, button):focus-visible { outline: 2px solid var(--ink); }
+
+@media (hover: hover) {
+  .copy-email:hover { border-color: currentColor; }
+  .copy-email:hover svg { opacity: 1; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .contact a::after { transition: opacity .18s, transform .18s; }
+  .contact a:hover::after { transform: translate(2px, -2px); }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
   .closing { padding-inline: 8vw; }
   .closing-copy { grid-template-columns: 1fr; gap: 2rem; }
   .closing h2 { font-size: clamp(3.25rem, 11vw, 5rem); }
+  .contact .closing-copy { row-gap: 0; }
+  .email-actions {
+    width: 100%;
+    min-height: var(--contact-row-height);
+    margin-top: 1.5rem;
+    justify-content: space-between;
+    font-size: var(--profile-font-size);
+  }
+  .copy-email { gap: var(--contact-icon-gap); border-bottom: 0; }
+  .copy-email svg {
+    order: -1;
+    width: 1em;
+    height: 1em;
+    opacity: 1;
+    stroke-width: 2;
+  }
+  /* Fill the 24-unit viewBox with the 20-unit copy outline, including its stroke. */
+  .copy-icon { transform-origin: center; transform: scale(1.2); }
+  .contact-email { font-size: clamp(.8125rem, 4.25vw, 1em); }
+  .copy-status { top: auto; bottom: 100%; }
+  .email-link { justify-content: flex-end; }
+}
+
+@media (max-width: 700px) and (orientation: landscape) {
+  .contact .closing-copy { grid-template-columns: 1.65fr 1fr; gap: 4vw; }
+  .email-actions { font-size: clamp(.875rem, 2.55vw, 1rem); }
+}
+
+/* Clear the fixed logo without making short screens taller than a scroll stop. */
+@media (max-height: 700px) {
+  .contact {
+    padding-top: calc(var(--backdrop-height) + var(--backdrop-fade));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 380px) and (orientation: landscape) {
+  :root { --backdrop-fade: 1.25rem; }
+  .closing { padding-block: 5rem max(1rem, env(safe-area-inset-bottom)); }
+  .closing h2 { font-size: clamp(2.25rem, 6.5vw, 4rem); }
 }
 

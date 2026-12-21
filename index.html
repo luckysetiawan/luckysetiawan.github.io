@@ -12,6 +12,7 @@
   <script src="./js/playback.js" defer></script>
   <script src="./js/section-scroll.js" defer></script>
   <script src="./js/intro.js" defer></script>
+  <script src="./js/contact.js" defer></script>
 </head>
 <body>
   <main>
@@ -50,6 +51,63 @@
       <div class="closing-copy">
         <h2 id="work-title">FIRST LOOK</h2>
         <p>Up next, the projects I've chosen to share and the stories behind them.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="closing contact" aria-labelledby="contact-title">
+      <div class="closing-copy">
+        <div>
+          <h2 id="contact-title">CONTACT</h2>
+          <div class="email-actions">
+            <button type="button" class="copy-email" title="Copy email address" disabled>
+              <span class="contact-email">luckysetiawan0802@gmail.com</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <g class="copy-icon">
+                  <rect x="8" y="8" width="13" height="13" rx="2"/>
+                  <path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>
+                </g>
+                <path class="check-icon" d="m4 12 5 5L20 6"/>
+              </svg>
+            </button>
+            <a class="email-link" href="mailto:luckysetiawan0802@gmail.com"
+               aria-label="Open email app to email Lucky Setiawan" title="Open email app"></a>
+            <span class="copy-status" role="status"></span>
+          </div>
+        </div>
+        <ul class="contact-profiles">
+          <li>
+            <a href="https://www.linkedin.com/in/luckysetiawan/" target="_blank" rel="noopener" aria-describedby="new-tab">
+              <img src="./assets/icons/linkedin.svg" alt="" width="20" height="20" loading="lazy">
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/luckysetiawan" target="_blank" rel="noopener" aria-describedby="new-tab">
+              <img src="./assets/icons/github.svg" alt="" width="20" height="20" loading="lazy">
+              GitHub
+            </a>
+          </li>
+          <li>
+            <a href="https://gitlab.com/luckysetiawan" target="_blank" rel="noopener" aria-describedby="new-tab">
+              <img src="./assets/icons/gitlab.svg" alt="" width="20" height="20" loading="lazy">
+              GitLab
+            </a>
+          </li>
+          <li>
+            <a href="https://www.youtube.com/@lucky_setiawan" target="_blank" rel="noopener" aria-describedby="new-tab">
+              <img src="./assets/icons/youtube.svg" alt="" width="20" height="20" loading="lazy">
+              YouTube
+            </a>
+          </li>
+          <li>
+            <a href="https://www.instagram.com/luckysetiaw/" target="_blank" rel="noopener" aria-describedby="new-tab">
+              <img src="./assets/icons/instagram.svg" alt="" width="20" height="20" loading="lazy">
+              Instagram
+            </a>
+          </li>
+        </ul>
+        <span id="new-tab" hidden>Opens in a new tab</span>
       </div>
     </section>
   </main>

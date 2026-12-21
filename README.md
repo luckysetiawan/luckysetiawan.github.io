@@ -7,7 +7,7 @@ Personal portfolio with a scroll-controlled portrait intro. No build step requir
 
 ## Playback
 
-The intro runs at 24 fps for 96 frames (3.96 seconds). The portrait fades in from black and the name appears at frame 25. After the final pose, scroll or swipe once for **Coming Soon** and again for **First Look**. Scroll back through the same stops or select the corner logo to replay.
+The intro runs at 24 fps for 96 frames (3.96 seconds). The portrait fades in from black and the name appears at frame 25. After the final pose, scroll or swipe through **Coming Soon**, **First Look** and **Contact**. Scroll back through the same stops or select the corner logo to replay.
 
 On touchscreens and trackpads, the section follows your fingers. A quick flick can advance one section in 28 CSS pixels. A slow drag needs 14% of the viewport height, bounded between 72 and 160 CSS pixels. The threshold decreases smoothly as release speed rises from 150 to 600 CSS pixels per second.
 
@@ -22,18 +22,21 @@ Mouse wheel steps must add up to 60 CSS pixels in one direction, with a 180 ms p
 - Background tabs preload the intro. Switching tabs or apps pauses playback. Returning resumes at the same frame unless you scrolled the visible window while it was unfocused.
 - The HD still blends in over the last quarter-second. If it arrives late, the same blend runs over the last motion frame without delaying startup.
 - Scrolling takes control. Playback resumes after 0.5 seconds of inactivity. Reduced motion shows only the final still.
-- Direct links to `#closing-title` and `#work-title` place the heading below the fixed logo and its gradient.
+- Direct links to `#closing-title`, `#work-title` and `#contact` open the corresponding section.
 
 ## Editing
 
 | File | Controls |
 | --- | --- |
-| [index.html](index.html) | Copy, mobile breakpoint, frame count, frame rate and reveal cue |
+| [index.html](index.html) | Copy, contact links, mobile breakpoint, frame count, frame rate and reveal cue |
 | [css/portfolio.css](css/portfolio.css) | Layout, colors and typography |
+| [js/contact.js](js/contact.js) | Copy the address when the email text or copy icon is pressed. Only the arrow opens the mail app. |
 | [js/intro.js](js/intro.js) | Scroll mapping, fades and logo movement |
 | [js/playback.js](js/playback.js) | Autoplay, resume delay and 12-second loading timeout |
 | [js/section-scroll.js](js/section-scroll.js) | Section stops, gesture thresholds and slide duration |
 | [js/frame-sequence.js](js/frame-sequence.js) | Frame loading, caching and WebP fallback |
+
+The contact icons are bundled locally in [assets/icons](assets/icons/) from [Bootstrap Icons v1.11.3](https://github.com/twbs/icons/tree/v1.11.3) under the [MIT license](assets/icons/LICENSE.txt).
 
 <details>
 <summary>Artwork and frame exports</summary>
