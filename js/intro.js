@@ -47,6 +47,7 @@
     prepare: preparePlayback,
     destination: () => context && count > 1 ? layout.revealY : 0
   });
+  const sectionScroll = new SectionScroll(playback);
   let sequence;
   let posterSource;
   let cleanupTimer;
@@ -103,12 +104,17 @@
     if (!active && layout) return;
     const previous = layout;
     layout = measureLayout();
+    const slideTarget = sectionScroll.update(layout);
     lastIndex = undefined;
     lastLogoProgress = undefined;
     const variantChanged = previous && previous.variant !== layout.variant;
+    const atStop = previous && (lastY === previous.revealY ||
+      previous.sections.some(section => Math.abs(lastY - section.top) <= 1));
     const waiting = playback.phase === "waiting" && window.scrollY === 0;
     if (variantChanged) releaseSequence();
-    if (scrolledWhileBlurred) {
+    if (slideTarget !== null) {
+      playback.scrollTo(slideTarget);
+    } else if (scrolledWhileBlurred) {
       // Keep the visitor's new position, including a jump straight to the content.
       resumeFrame = null;
     } else if (resumeFrame !== null) {
@@ -119,7 +125,7 @@
       }
       playback.scrollTo(layout.start + offset);
       resumeFrame = null;
-    } else if (previous && !waiting && (previous.width !== layout.width || variantChanged)) {
+    } else if (previous && !waiting && (previous.width !== layout.width || variantChanged || atStop)) {
       window.scrollTo(0, Math.round(restorePosition(previous)));
       // Resizing at frame 1 can restore the same scroll position without a scroll event.
       playback.interrupt();
