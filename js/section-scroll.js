@@ -2,7 +2,7 @@
 class SectionScroll {
   constructor(playback) {
     this.playback = playback;
-    this.durationMs = 540;
+    this.durationMs = 800;
     this.wheelThreshold = 60;
     this.wheelGapMs = 180;
     this.trackpadIdleMs = 90;
@@ -309,12 +309,29 @@ class SectionScroll {
   }
 
   snapDuration(distance, speed) {
-    // A full screen takes 460 ms at rest and 240 ms for a fast flick.
-    // Scale that time down for shorter trips, including a canceled swipe.
+    // Keep most of the slide time even on a flick. A short pull can still
+    // return quickly without spending a full slide on the last few pixels.
     const pace = Math.min(1, speed / this.maxSnapSpeed);
-    const fullScreenMs = 460 - 220 * pace;
+    const fullScreenMs = this.durationMs - 160 * pace;
     const remaining = Math.min(1, distance / window.innerHeight);
-    return 160 + (fullScreenMs - 160) * remaining;
+    return 200 + (fullScreenMs - 200) * remaining;
+  }
+
+  slideProgress(time, slope) {
+    // The first control point sets the initial speed. Start at rest for
+    // mouse and keyboard input or carry the release velocity after a drag.
+    const x1 = .26, x2 = .44;
+    const y1 = Math.min(.86, x1 * slope);
+    // Solve the curve's x coordinate for elapsed time before sampling y.
+    let u = time;
+    for (let i = 0; i < 4; i++) {
+      const v = 1 - u;
+      const x = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u ** 3;
+      const dx = 3 * (v * v * x1 + 2 * v * u * (x2 - x1) + u * u * (1 - x2));
+      u -= (x - time) / dx;
+    }
+    const v = 1 - u;
+    return 3 * v * v * u * y1 + 3 * v * u * u * .985 + u ** 3;
   }
 
   move(index, swipe = null) {
@@ -329,11 +346,10 @@ class SectionScroll {
       this.position(to);
       return;
     }
-    // Only carry momentum toward the destination. Limit the starting slope
-    // so even a fast release close to a stop can't overshoot it.
+    // Ignore momentum away from the destination on canceled swipes.
     const speed = swipe ? Math.max(0, Math.sign(distance) * swipe.velocity) : 0;
     const duration = swipe ? this.snapDuration(Math.abs(distance), speed) : this.durationMs;
-    const slope = Math.min(2, speed * duration / Math.abs(distance));
+    const slope = speed * duration / Math.abs(distance);
     this.target = index;
     const start = performance.now();
     let expected = from;
@@ -342,8 +358,7 @@ class SectionScroll {
       // A link, the scrollbar or a browser history action takes precedence.
       if (Math.abs(window.scrollY - expected) > 1) return;
       const t = Math.min(1, Math.max(0, (now - start) / duration));
-      // Cubic Hermite easing matches the release speed and ends at rest.
-      const eased = t * t * (3 - 2 * t) + slope * t * (1 - t) ** 2;
+      const eased = this.slideProgress(t, slope);
       expected = Math.round(from + distance * eased);
       this.position(expected);
       if (t < 1) this.frame = requestAnimationFrame(tick);

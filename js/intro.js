@@ -93,10 +93,12 @@
       const to = layout.sections[section];
       return to.top + clamp((lastY - from.top) / from.height) * to.height;
     }
-    const ratio = (lastY - previous.start) / previous.distance;
-    if (ratio <= 2) return layout.start + ratio * layout.distance;
-    // Between the docked logo and the first section, preserve the distance to the edge.
-    return layout.end - (previous.end - lastY) * layout.distance / previous.distance;
+    if (lastY <= previous.revealY) {
+      return layout.start + (lastY - previous.start) * layout.distance / previous.distance;
+    }
+    // Browser bars can resize the slide independently of the portrait scrub.
+    const travel = (lastY - previous.revealY) / (previous.end - previous.revealY);
+    return layout.revealY + travel * (layout.end - layout.revealY);
   }
 
   function measure() {
@@ -222,8 +224,8 @@
     lastY = window.scrollY;
     const progress = clamp((lastY - layout.start) / layout.distance);
     const index = frameAt(progress);
-    const travel = clamp((lastY - layout.revealY) / layout.distance);
     const pastOpening = lastY >= layout.end - 1;
+    const travel = pastOpening ? 1 : clamp((lastY - layout.revealY) / (layout.end - layout.revealY));
     if (inContent !== pastOpening) {
       inContent = pastOpening;
       lastIndex = undefined;
@@ -241,7 +243,10 @@
       const reachedCue = index >= cue && displayed >= cue;
       name.classList.toggle("is-visible", travel > 0 || (progress > 0 && reachedCue));
     }
-    moveLogo(reduced.matches && travel > 0 ? 1 : travel);
+    // Ease the wordmark into the corner over the whole first slide. Tying it
+    // to the scroll position keeps the same path when reversing a drag.
+    const logoProgress = travel * (3 - travel * travel) / 2;
+    moveLogo(reduced.matches && travel > 0 ? 1 : logoProgress);
   }
 
   function renderNow() {

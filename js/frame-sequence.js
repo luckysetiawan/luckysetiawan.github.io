@@ -165,7 +165,7 @@ class FrameSequence {
 
   seek(index) {
     const delta = index - this.target;
-    // A return to the top always needs frames 2–5 next, even after rewinding.
+    // A return to the top always needs frames 2-5 next, even after rewinding.
     const direction = index > 1 && delta < 0 ? -1 : 1;
     const jump = index !== 1 && Math.abs(delta) > this.behind;
     // During a jump keep one recent target available while the newest one decodes.
