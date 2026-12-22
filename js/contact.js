@@ -9,6 +9,21 @@
 
   button.setAttribute("aria-label", `Copy email address ${address}`);
   button.disabled = false;
+
+  // Measure the space left by both icons. Restore the normal type size when
+  // the column grows, even if the button is still sized to the smaller text.
+  function fitAddress() {
+    email.style.removeProperty("font-size");
+    const available = email.clientWidth;
+    const needed = email.scrollWidth;
+    if (available && needed > available) {
+      const size = parseFloat(getComputedStyle(email).fontSize);
+      email.style.fontSize = `${size * (available - 1) / needed}px`;
+    }
+  }
+
+  new ResizeObserver(fitAddress).observe(document.querySelector(".contact-details"));
+
   button.addEventListener("click", async () => {
     let copied = false;
     try {

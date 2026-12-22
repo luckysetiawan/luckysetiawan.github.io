@@ -32,7 +32,11 @@ The contact icons are bundled locally in [assets/icons](assets/icons/) from [Boo
 <details>
 <summary>Artwork and frame exports</summary>
 
-Replace `assets/intro-name.svg` and `assets/intro-name-mobile.svg` for the wordmark. Each folder below contains `portrait-001.webp` through `portrait-096.webp`.
+The wordmarks are `assets/intro-name.svg` and `assets/intro-name-mobile.svg`. Export `assets/favicon.svg` at 32 x 32 for browsers and 180 x 180 on an opaque dark background for iPhone.
+
+For `assets/social-preview.jpg`, capture the final desktop pose at 1200 x 630. If the site moves, update the canonical and social URLs in `index.html`.
+
+Each folder below contains `portrait-001.webp` through `portrait-096.webp`.
 
 | Folder in `assets/frames/` | Motion | Final still | H.264 + stills | WebP fallback |
 | --- | --- | --- | --- | --- |
