@@ -1,5 +1,27 @@
+/* Shared layout. Apply once inside each full-width content region. */
 :root {
-  color-scheme: dark;
+  --shared-max-width: 90rem;
+  --shared-inset: max(
+    16px,
+    min(10%, calc(12% - 16px)),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+  --shared-width: min(
+    var(--shared-max-width),
+    calc(100% - 2 * var(--shared-inset))
+  );
+  scrollbar-gutter: stable;
+}
+
+.shared-container {
+  box-sizing: border-box;
+  width: var(--shared-width);
+  margin-inline: auto;
+}
+
+:root {
+  color-scheme: only dark;
   --ground: #0b0b0c;
   --ink: #f2f0e9;
   --logo-inset: clamp(1rem, 2.5vw, 2.5rem);
@@ -111,27 +133,30 @@ body, h1, h2, p { margin: 0; }
 
 .closing {
   display: grid;
-  align-items: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 6rem 10vw;
-  padding-bottom: max(6rem, env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 1fr);
+  /* Center the content until the wordmark or bottom safe area needs the room. */
+  grid-template-rows:
+    minmax(calc(var(--backdrop-height) + var(--backdrop-fade)), 1fr)
+    auto
+    minmax(max(1rem, env(safe-area-inset-bottom)), 1fr);
+  height: 100vh;
+  height: 100dvh;
+  min-height: min-content;
 }
 
 .closing-copy {
+  grid-row: 2;
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 7vw;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  column-gap: 8.75%;
   align-items: end;
-  width: 100%;
-  max-width: 90rem;
-  margin-inline: auto;
 }
 
 .closing h2 {
+  --heading-size: clamp(4.5rem, 6.5vw, 7.75rem);
   scroll-margin-top: calc(var(--backdrop-height) + var(--backdrop-fade));
   max-width: 11ch;
-  font-size: clamp(3rem, 6.5vw, 7.75rem);
+  font-size: min(var(--heading-size), 14svh);
   font-weight: 500;
   line-height: .99;
   letter-spacing: -.065em;
@@ -262,63 +287,44 @@ body, h1, h2, p { margin: 0; }
   .contact a:hover::after { transform: translate(2px, -2px); }
 }
 
-@media (max-width: 700px) and (orientation: portrait) {
-  .closing { padding-inline: 8vw; }
-  .closing-copy { grid-template-columns: 1fr; gap: 2rem; }
-  .closing h2 { font-size: clamp(min(3.25rem, 18vw), 11vw, 5rem); }
-}
+@media (max-width: 960px) {
+  .closing-copy { grid-template-columns: minmax(0, 1fr); row-gap: 2rem; }
+  .closing h2 { --heading-size: clamp(min(3.25rem, 18vw), 11vw, 4.5rem); }
+  .contact .closing-copy { row-gap: 0; }
 
-@media (max-width: 700px) and (orientation: landscape) {
-  .contact { padding-inline: clamp(1rem, 20vw - 5rem, 7vw); }
-  .contact .closing-copy { grid-template-columns: 1.65fr 1fr; gap: 4vw; }
-  .email-actions { font-size: clamp(.875rem, 2.55vw, 1rem); }
-}
-
-/* Give the address its own row when two columns would split it. */
-@media (max-width: 700px) and (orientation: portrait), (max-width: 479px) {
-  .contact { padding-inline: 8vw; --contact-icon-gap: clamp(1rem, 5vw, 1.375rem); }
-  .contact .closing-copy { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-  .email-actions {
-    width: 100%;
-    min-height: var(--contact-row-height);
-    gap: .25rem;
-    margin-top: 1.5rem;
-    border-bottom: 0;
-    font-size: var(--profile-font-size);
+  @media (height >= 520px), (width < 480px) {
+    .contact { --contact-icon-gap: clamp(1rem, 5vw, 1.375rem); }
+    .email-actions {
+      width: 100%;
+      min-height: var(--contact-row-height);
+      gap: clamp(0px, 5vw - 1rem, .25rem);
+      margin-top: clamp(1.125rem, 4svh, 1.5rem);
+      border-bottom: 0;
+      font-size: var(--profile-font-size);
+    }
+    .copy-email { gap: var(--contact-icon-gap); }
+    .copy-email svg {
+      order: -1;
+      width: 1em;
+      height: 1em;
+      opacity: 1;
+      stroke-width: 2;
+    }
+    /* Fill the 24-unit viewBox with the 20-unit copy outline, including its stroke. */
+    .copy-icon { transform-origin: center; transform: scale(1.2); }
+    .contact-email { font-size: clamp(.8125rem, 4.25vw, 1em); }
+    .copy-status { top: auto; bottom: 100%; }
+    .email-link { justify-content: flex-end; }
   }
-  .copy-email { gap: var(--contact-icon-gap); }
-  .copy-email svg {
-    order: -1;
-    width: 1em;
-    height: 1em;
-    opacity: 1;
-    stroke-width: 2;
-  }
-  /* Fill the 24-unit viewBox with the 20-unit copy outline, including its stroke. */
-  .copy-icon { transform-origin: center; transform: scale(1.2); }
-  .contact-email { font-size: clamp(.8125rem, 4.25vw, 1em); }
-  .copy-status { top: auto; bottom: 100%; }
-  .email-link { justify-content: flex-end; }
-}
 
-/* Reclaim spacing before reducing the address on very narrow screens. */
-@media (max-width: 360px) {
-  .contact { padding-inline: 5vw; }
-  .email-actions { gap: 0; }
-  .email-link { flex-basis: 44px; }
-}
-
-/* Clear the fixed logo without making short screens taller than a scroll stop. */
-@media (max-height: 700px) {
-  .contact {
-    padding-top: calc(var(--backdrop-height) + var(--backdrop-fade));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  /* Six stacked touch targets would push Contact beyond a single scroll stop. */
+  @media (height < 520px) and (width >= 480px) {
+    .contact .closing-copy { grid-template-columns: 1.65fr 1fr; column-gap: 5%; }
+    .email-actions { font-size: clamp(.875rem, 2.55vw, 1rem); }
   }
 }
 
 @media (max-height: 380px) and (orientation: landscape) {
   :root { --backdrop-fade: 1.25rem; }
-  .closing { padding-block: 5rem max(1rem, env(safe-area-inset-bottom)); }
-  .closing h2 { font-size: clamp(2.25rem, 6.5vw, 4rem); }
 }
 

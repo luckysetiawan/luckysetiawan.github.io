@@ -14,11 +14,17 @@ The 96-frame intro plays at 24 fps. The name appears at frame 25, and the portra
 - **Transitions** - Mouse and keyboard slides take 800 ms. Touch and trackpad slides follow your fingers and ease to a stop based on release speed and distance remaining.
 - **Reduced motion** - The intro shows only the final still, and sections switch instantly.
 
+## Shared layout
+
+The opening block of [css/portfolio.css](css/portfolio.css) contains the reusable width variables, stable scrollbar gutter and `.shared-container` rule. Copy that block into each tool's stylesheet. Apply the class once per full-width region inside a page with no body margin. Keep narrower reading widths on individual elements.
+
+The content grids stack at 960px. Contact keeps two columns on screens 480–960px wide and under 520px tall so all six actions fit in one scroll stop. The portrait and wordmark use their own sizing.
+
 ## Editing
 
 | File | Controls |
 | --- | --- |
-| [index.html](index.html) | Copy, contact links, mobile breakpoint, frame count, frame rate and reveal cue |
+| [index.html](index.html) | Copy, contact links, portrait breakpoint, frame count, frame rate and reveal cue |
 | [css/portfolio.css](css/portfolio.css) | Layout, colors and typography |
 | [js/contact.js](js/contact.js) | Email copying and confirmation |
 | [js/intro.js](js/intro.js) | Scroll mapping, fades and logo movement |

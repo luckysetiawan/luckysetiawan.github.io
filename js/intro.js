@@ -78,7 +78,7 @@
       revealY: Math.round(start + distance),
       sections: sections.map(section => ({ top: section.offsetTop, height: section.offsetHeight })),
       logo: {
-        x: (document.documentElement.clientWidth - fullWidth) / 2 - parseFloat(corner.left),
+        x: (stage.clientWidth - fullWidth) / 2 - parseFloat(corner.left),
         y: window.innerHeight / 2 - parseFloat(corner.top),
         scale: parseFloat(corner.width) / fullWidth
       }
@@ -113,7 +113,8 @@
     const atStop = previous && (lastY === previous.revealY ||
       previous.sections.some(section => Math.abs(lastY - section.top) <= 1));
     const waiting = playback.phase === "waiting" && window.scrollY === 0;
-    if (variantChanged) releaseSequence();
+    const switchingClip = variantChanged && playback.phase === "playing";
+    if (variantChanged) releaseSequence(!inContent);
     if (slideTarget !== null) {
       playback.scrollTo(slideTarget);
     } else if (scrolledWhileBlurred) {
@@ -127,14 +128,18 @@
       }
       playback.scrollTo(layout.start + offset);
       resumeFrame = null;
+    } else if (previous && playback.phase === "playing") {
+      // A resize keeps the timeline running unless the next crop needs decoding.
+      if (switchingClip) playback.cancel("paused");
+      playback.scrollTo(Math.round(restorePosition(previous)));
     } else if (previous && !waiting && (previous.width !== layout.width || variantChanged || atStop)) {
       window.scrollTo(0, Math.round(restorePosition(previous)));
       // Resizing at frame 1 can restore the same scroll position without a scroll event.
       playback.interrupt();
     }
     renderNow();
-    // Rotating during the initial black screen replaces the entire pending preload.
-    if (waiting && (!previous || variantChanged)) playback.start();
+    // Resume a replacement clip as soon as it is ready, without the input delay.
+    if (switchingClip || (waiting && (!previous || variantChanged))) playback.start();
   }
 
   function scheduleTrim(delay) {
@@ -142,15 +147,21 @@
     if (sequence) cleanupTimer = setTimeout(() => sequence.trim(), delay);
   }
 
-  function releaseSequence() {
+  function releaseSequence(keepPortrait = false) {
     clearTimeout(cleanupTimer);
+    // Hold the last visible pose until the replacement crop paints its first frame.
+    if (!keepPortrait) {
+      canvas.hidden = true;
+    } else if (!finalStill.hidden && finalStill.naturalWidth) {
+      context.drawImage(finalStill, 0, 0, canvas.width, canvas.height);
+      canvas.hidden = false;
+    }
     sequence?.dispose();
     sequence = null;
-    canvas.hidden = true;
     finalStill.hidden = true;
     finalStill.removeAttribute("src");
     poster.onerror = null;
-    poster.removeAttribute("src");
+    if (!keepPortrait) poster.removeAttribute("src");
     posterSource = null;
   }
 
@@ -240,7 +251,7 @@
       // Update between frame boundaries too, in either scroll direction.
       if (sequence?.blendStill(progress, blendFrames, blendMs)) scheduleRender();
       // Hide on rewind immediately, even if the canvas is still decoding the earlier frame.
-      const reachedCue = index >= cue && displayed >= cue;
+      const reachedCue = index >= cue && (displayed >= cue || name.classList.contains("is-visible"));
       name.classList.toggle("is-visible", travel > 0 || (progress > 0 && reachedCue));
     }
     // Ease the wordmark into the corner over the whole first slide. Tying it
